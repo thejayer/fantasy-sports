@@ -37,11 +37,15 @@ dashboard = [
 gcs = [
     "google-cloud-storage>=2.16",
 ]
+bigquery = [
+    "google-cloud-bigquery>=3.20",
+]
 
 [project.scripts]
 ffa = "ffa.cli:app"
 sj = "sj.cli:app"
 sg = "sg.cli:app"
+nhl-stats = "nhl.stats_db.cli:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ffa", "src/sj", "src/sg", "src/nhl"]

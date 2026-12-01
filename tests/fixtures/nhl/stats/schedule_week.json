@@ -1,0 +1,47 @@
+{
+  "nextStartDate": "2026-10-14",
+  "previousStartDate": "2026-09-30",
+  "gameWeek": [
+    {
+      "date": "2026-10-07",
+      "games": [
+        {
+          "id": 2026020001,
+          "season": 20262027,
+          "gameType": 2,
+          "gameDate": "2026-10-07",
+          "startTimeUTC": "2026-10-07T23:00:00Z",
+          "gameState": "OFF",
+          "venue": {"default": "Scotiabank Arena"},
+          "gameOutcome": {"lastPeriodType": "REG"},
+          "awayTeam": {"id": 6, "abbrev": "BOS", "score": 2, "sog": 28},
+          "homeTeam": {"id": 10, "abbrev": "TOR", "score": 4, "sog": 32}
+        }
+      ]
+    },
+    {
+      "date": "2026-10-08",
+      "games": [
+        {
+          "id": 2026010009,
+          "season": 20262027,
+          "gameType": 1,
+          "gameDate": "2026-10-08",
+          "gameState": "OFF",
+          "awayTeam": {"id": 8, "abbrev": "MTL", "score": 1},
+          "homeTeam": {"id": 10, "abbrev": "TOR", "score": 3}
+        },
+        {
+          "id": 2026020002,
+          "season": 20262027,
+          "gameType": 2,
+          "gameDate": "2026-10-08",
+          "startTimeUTC": "2026-10-08T23:30:00Z",
+          "gameState": "FUT",
+          "awayTeam": {"id": 10, "abbrev": "TOR"},
+          "homeTeam": {"id": 6, "abbrev": "BOS"}
+        }
+      ]
+    }
+  ]
+}

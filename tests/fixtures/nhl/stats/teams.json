@@ -1,0 +1,7 @@
+{
+  "data": [
+    {"id": 10, "fullName": "Toronto Maple Leafs", "rawTricode": "TOR", "triCode": "TOR", "franchiseId": 5, "leagueId": 133},
+    {"id": 6, "fullName": "Boston Bruins", "rawTricode": "BOS", "triCode": "BOS", "franchiseId": 6, "leagueId": 133},
+    {"id": 53, "fullName": "Arizona Coyotes", "rawTricode": "ARI", "triCode": "ARI", "franchiseId": 28, "leagueId": 133}
+  ]
+}

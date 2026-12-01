@@ -1,0 +1,23 @@
+{
+  "data": [
+    {
+      "playerId": 9000002,
+      "skaterFullName": "Auston Matthews",
+      "positionCode": "C",
+      "teamAbbrevs": "TOR",
+      "gamesPlayed": 2,
+      "goals": 3,
+      "assists": 2,
+      "points": 5,
+      "plusMinus": 2,
+      "penaltyMinutes": 0,
+      "shots": 14,
+      "ppGoals": 1,
+      "ppPoints": 2,
+      "shGoals": 0,
+      "shPoints": 0,
+      "gameWinningGoals": 1,
+      "timeOnIcePerGame": 1264.0
+    }
+  ]
+}

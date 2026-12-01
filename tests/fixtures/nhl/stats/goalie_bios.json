@@ -1,0 +1,15 @@
+{
+  "data": [
+    {
+      "playerId": 9000004,
+      "goalieFullName": "Ilya Samsonov",
+      "firstName": "Ilya",
+      "lastName": "Samsonov",
+      "positionCode": "G",
+      "shootsCatches": "L",
+      "birthDate": "1997-02-22",
+      "heightInInches": 75,
+      "weightInPounds": 207
+    }
+  ]
+}

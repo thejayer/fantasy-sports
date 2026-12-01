@@ -1,0 +1,21 @@
+{
+  "id": 2010020001,
+  "season": 20102011,
+  "gameType": 2,
+  "gameDate": "2010-10-07",
+  "gameState": "OFF",
+  "awayTeam": {"id": 6, "abbrev": "BOS", "score": 1, "sog": 22},
+  "homeTeam": {"id": 10, "abbrev": "TOR", "score": 2, "sog": 25},
+  "playerByGameStats": {
+    "awayTeam": {
+      "forwards": [{"playerId": 9000001, "position": "R", "goals": 1, "assists": 0, "points": 1, "toi": "18:00"}],
+      "defense": [],
+      "goalies": [{"playerId": 9000010, "starter": true, "decision": "L", "shotsAgainst": 25, "saves": 23, "goalsAgainst": 2, "toi": "59:00"}]
+    },
+    "homeTeam": {
+      "forwards": [{"playerId": 9000002, "position": "C", "goals": 1, "assists": 1, "points": 2, "toi": "19:00"}],
+      "defense": [],
+      "goalies": [{"playerId": 9000004, "starter": true, "decision": "W", "shotsAgainst": 22, "saves": 21, "goalsAgainst": 1, "toi": "60:00"}]
+    }
+  }
+}

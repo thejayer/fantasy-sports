@@ -1,0 +1,21 @@
+{
+  "nextStartDate": "2010-10-14",
+  "previousStartDate": "2010-09-30",
+  "gameWeek": [
+    {
+      "date": "2010-10-07",
+      "games": [
+        {
+          "id": 2010020001,
+          "season": 20102011,
+          "gameType": 2,
+          "gameDate": "2010-10-07",
+          "startTimeUTC": "2010-10-07T23:00:00Z",
+          "gameState": "OFF",
+          "awayTeam": {"id": 6, "abbrev": "BOS", "score": 1, "sog": 22},
+          "homeTeam": {"id": 10, "abbrev": "TOR", "score": 2, "sog": 25}
+        }
+      ]
+    }
+  ]
+}
