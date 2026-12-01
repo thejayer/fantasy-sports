@@ -193,7 +193,7 @@ python-dateutil==2.9.0.post0
     # via
     #   google-cloud-bigquery
     #   pandas
-python-dotenv==1.2.2
+python-dotenv==1.2.4
     # via pydantic-settings
 python-multipart==0.0.32
     # via streamlit
