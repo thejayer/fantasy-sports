@@ -47,7 +47,7 @@ jobs:
       DATASET: ${{ inputs.dataset }}
       GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER }}
       GCP_DEPLOYER_SA: ${{ secrets.GCP_DEPLOYER_SA }}
-      NHL_STATS_SA: ${{ vars.SJ_NHL_STATS_SA || secrets.SJ_NHL_STATS_SA }}
+      SYNC_JOB: sj-sync
     steps:
       - name: Require repository secrets
         run: |
@@ -135,12 +135,15 @@ jobs:
             --args=nightly
             --set-env-vars "$ENV_VARS"
           )
-          if [ -n "${NHL_STATS_SA:-}" ]; then
-            COMMON+=(--service-account "$NHL_STATS_SA")
-            echo "job will run as SJ_NHL_STATS_SA"
-          else
-            echo "SJ_NHL_STATS_SA unset (repo var or secret) — job uses the Cloud Run default compute SA"
+          # Same SA lookup as deploy-sync-job: existing sj-sync job identity,
+          # else the project default compute SA. Always pass --service-account.
+          SYNC_SA="$(gcloud run jobs describe "$SYNC_JOB" --project "$PROJECT_ID" --region "$REGION" --format='value(spec.template.spec.serviceAccountName)' 2>/dev/null || true)"
+          if [ -z "$SYNC_SA" ]; then
+            PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+            SYNC_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
           fi
+          COMMON+=(--service-account "$SYNC_SA")
+          echo "job will run as the sj-sync job SA"
           if gcloud run jobs describe "$JOB" --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then
             gcloud run jobs update "$JOB" "${COMMON[@]}"
           else
