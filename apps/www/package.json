@@ -34,11 +34,9 @@
   },
   "_overrides_note": [
     "zod 4.6.7 clears GHSA-mrhx-c7xc-m3w5. @vercel/oidc@4.0.3 still pins",
-    "@vercel/cli-config@0.3.3 → zod@4.1.11 with no newer upstream release.",
-    "cross-spawn 7.1.0 clears GHSA-ghv9-86vm-4v8m (Windows cmd injection, 7.0.x)."
+    "@vercel/cli-config@0.3.3 → zod@4.1.11 with no newer upstream release."
   ],
   "overrides": {
-    "cross-spawn": "7.1.0",
     "brace-expansion": "5.0.12",
     "braces": "3.0.3",
     "js-yaml": "^4.3.2",
