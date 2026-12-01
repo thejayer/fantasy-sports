@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import uuid
 from typing import Any, Protocol
 
 from nhl.stats_db.config import StatsConfig
@@ -117,26 +118,40 @@ class BigQueryStore:
             if spec.clustering_fields:
                 table.clustering_fields = list(spec.clustering_fields)
             self.client.create_table(table, exists_ok=True)
-            staging = self._bq.Table(
-                self._table_id(spec.staging_name), schema=self._schema_fields(spec)
-            )
-            self.client.create_table(staging, exists_ok=True)
+
+    def _run_staging_name(self, spec: TableSpec) -> str:
+        return f"{spec.staging_name}_{uuid.uuid4().hex[:12]}"
 
     def merge(self, table: str, rows: list[dict[str, Any]]) -> int:
         spec = TABLES_BY_NAME[table]
         payload = dedupe_rows(spec, json_rows(spec, rows))
         if not payload:
             return 0
-        job_config = self._bq.LoadJobConfig(
-            schema=self._schema_fields(spec),
-            write_disposition=self._bq.WriteDisposition.WRITE_TRUNCATE,
-        )
-        load = self.client.load_table_from_json(
-            payload, self._table_id(spec.staging_name), job_config=job_config
-        )
-        load.result()
-        query = self.client.query(merge_sql(self.config.project, self.config.dataset, spec))
-        query.result()
+        staging_name = self._run_staging_name(spec)
+        staging_id = self._table_id(staging_name)
+        staging = self._bq.Table(staging_id, schema=self._schema_fields(spec))
+        staging.expires = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)
+        self.client.create_table(staging)
+        try:
+            job_config = self._bq.LoadJobConfig(
+                schema=self._schema_fields(spec),
+                write_disposition=self._bq.WriteDisposition.WRITE_TRUNCATE,
+            )
+            load = self.client.load_table_from_json(
+                payload, staging_id, job_config=job_config
+            )
+            load.result()
+            query = self.client.query(
+                merge_sql(
+                    self.config.project,
+                    self.config.dataset,
+                    spec,
+                    staging_name=staging_name,
+                )
+            )
+            query.result()
+        finally:
+            self.client.delete_table(staging_id, not_found_ok=True)
         return len(payload)
 
     def checkpoint(self, season_id: str, game_type_id: int) -> dict[str, Any] | None:

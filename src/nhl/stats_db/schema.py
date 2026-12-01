@@ -343,8 +343,14 @@ TABLES_BY_NAME: dict[str, TableSpec] = {t.name: t for t in TABLES}
 GAME_TABLES = (GAMES, SKATER_GAME_BOX, GOALIE_GAME_BOX, TEAM_GAME_BOX)
 
 
-def merge_sql(project: str, dataset: str, spec: TableSpec) -> str:
+def merge_sql(
+    project: str,
+    dataset: str,
+    spec: TableSpec,
+    staging_name: str | None = None,
+) -> str:
     """Staging-table MERGE that upserts on the natural key (never inserts dupes)."""
+    staging = staging_name or spec.staging_name
     on = " AND ".join(f"T.{k} = S.{k}" for k in spec.primary_keys)
     non_keys = [c for c in spec.column_names if c not in spec.primary_keys]
     set_clause = ", ".join(f"{c} = S.{c}" for c in non_keys)
@@ -352,7 +358,7 @@ def merge_sql(project: str, dataset: str, spec: TableSpec) -> str:
     insert_vals = ", ".join(f"S.{c}" for c in spec.column_names)
     return (
         f"MERGE `{project}.{dataset}.{spec.name}` T\n"
-        f"USING `{project}.{dataset}.{spec.staging_name}` S\n"
+        f"USING `{project}.{dataset}.{staging}` S\n"
         f"ON {on}\n"
         f"WHEN MATCHED THEN UPDATE SET {set_clause}\n"
         f"WHEN NOT MATCHED THEN INSERT ({insert_cols}) VALUES ({insert_vals})"

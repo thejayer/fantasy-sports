@@ -361,6 +361,8 @@ def test_merge_sql_uses_natural_keys_and_all_columns():
     assert "WHEN NOT MATCHED THEN INSERT" in sql
     for col in spec.column_names:
         assert col in sql
+    unique = merge_sql("proj", "nhl_stats", spec, staging_name="_stg_skater_game_box_abc123")
+    assert "USING `proj.nhl_stats._stg_skater_game_box_abc123`" in unique
 
 
 def test_json_rows_serializes_dates():
@@ -401,8 +403,8 @@ def test_bigquery_store_ensure_and_merge_use_staging(monkeypatch, config):
     store = BigQueryStore(config, client=client)
     store.ensure()
     client.create_dataset.assert_called_once()
-    # destination + staging per table
-    assert client.create_table.call_count == 2 * len(TABLES_BY_NAME)
+    # destination tables only — staging is created per merge and dropped
+    assert client.create_table.call_count == len(TABLES_BY_NAME)
 
     n = store.merge(
         "teams",
@@ -410,9 +412,23 @@ def test_bigquery_store_ensure_and_merge_use_staging(monkeypatch, config):
     )
     assert n == 1
     load_id = client.load_table_from_json.call_args.args[1]
-    assert load_id.endswith("._stg_teams")
+    staging_name = load_id.rsplit(".", 1)[-1]
+    assert staging_name.startswith("_stg_teams_")
+    assert staging_name != "_stg_teams"
     sql = client.query.call_args.args[0]
     assert "MERGE `test-project.nhl_stats.teams`" in sql
+    assert f"USING `test-project.nhl_stats.{staging_name}`" in sql
+    client.delete_table.assert_called_with(load_id, not_found_ok=True)
+    created = client.create_table.call_args_list[-1].args[0]
+    assert created.expires is not None
+
+    store.merge(
+        "teams",
+        [{"team_id": 6, "abbrev": "BOS", "name": "Boston Bruins"}],
+    )
+    second_id = client.load_table_from_json.call_args.args[1]
+    assert second_id != load_id
+    assert second_id.rsplit(".", 1)[-1].startswith("_stg_teams_")
     assert store.merge("teams", []) == 0
 
 
