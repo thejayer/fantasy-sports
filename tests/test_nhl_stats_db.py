@@ -218,6 +218,60 @@ def test_restart_reloads_completed_season(client, config):
     assert "20102011" in again.seasons
 
 
+def test_backfill_does_not_mark_done_when_boxscore_fails(config):
+    """A failed boxscore leaves the season/game type retryable."""
+    blows = {"n": 0}
+
+    def fetch(url, params=None):
+        if url.endswith("/2010020001/boxscore"):
+            blows["n"] += 1
+            if blows["n"] == 1:
+                raise TimeoutError("nhl timeout")
+        return _stats_fetch(url, params)
+
+    store = MemoryStore()
+    kwargs = {
+        "today": dt.date(2026, 12, 1),
+        "now": dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc),
+        "from_season": "20102011",
+        "to_season": "20102011",
+    }
+    first = run_backfill(NHLClient(fetch=fetch, throttle=0.0), store, config, **kwargs)
+    assert 2010020001 in first.failed_game_ids
+    assert first.boxscore_errors == 1
+    assert first.failed is True
+    assert store.checkpoint("20102011", 2)["status"] == "error"
+    # Playoffs for this fixture still complete.
+    assert store.checkpoint("20102011", 3)["status"] == "done"
+
+    second = run_backfill(NHLClient(fetch=fetch, throttle=0.0), store, config, **kwargs)
+    assert "20102011:2" not in second.skipped_seasons
+    assert "20102011:3" in second.skipped_seasons
+    assert 2010020001 not in second.failed_game_ids
+    assert second.boxscore_errors == 0
+    assert store.checkpoint("20102011", 2)["status"] == "done"
+    assert store.count("skater_game_box") >= 1
+
+
+def test_nightly_records_failed_game_ids(config):
+    def fetch(url, params=None):
+        if url.endswith("/2026020001/boxscore"):
+            raise TimeoutError("nhl timeout")
+        return _stats_fetch(url, params)
+
+    summary = run_nightly(
+        NHLClient(fetch=fetch, throttle=0.0),
+        MemoryStore(),
+        config,
+        day=dt.date(2026, 10, 7),
+        today=dt.date(2026, 12, 1),
+        now=dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc),
+    )
+    assert summary.failed_game_ids == [2026020001]
+    assert summary.boxscore_errors == 1
+    assert summary.failed is True
+
+
 def test_nightly_loads_yesterday_and_refreshes_active_season(client, config):
     store = MemoryStore()
     summary = run_nightly(
@@ -474,3 +528,22 @@ def test_cli_nightly_dry_run_does_not_need_project(monkeypatch, client):
     assert result.exit_code == 0
     assert "dry-run" in result.stdout
     assert "nightly:" in result.stdout
+
+
+def test_cli_exits_nonzero_when_boxscores_failed(monkeypatch, client):
+    from nhl.stats_db import cli as cli_mod
+    from nhl.stats_db.pipeline import LoadSummary
+
+    failed = LoadSummary(games=1, boxscore_errors=1, failed_game_ids=[2026020001])
+    monkeypatch.setattr(cli_mod, "build_live_client", lambda _c: client)
+    monkeypatch.setattr(cli_mod, "run_nightly", lambda *a, **k: failed)
+    nightly = CliRunner().invoke(
+        cli_mod.app, ["nightly", "--dry-run", "--date", "2026-10-07"]
+    )
+    assert nightly.exit_code == 1
+    assert "2026020001" in nightly.output
+
+    monkeypatch.setattr(cli_mod, "run_backfill", lambda *a, **k: failed)
+    backfill = CliRunner().invoke(cli_mod.app, ["backfill", "--dry-run"])
+    assert backfill.exit_code == 1
+    assert "boxscore(s) failed" in backfill.output

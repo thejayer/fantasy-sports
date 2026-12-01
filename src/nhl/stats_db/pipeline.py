@@ -52,6 +52,7 @@ class LoadSummary:
     players: int = 0
     teams: int = 0
     boxscore_errors: int = 0
+    failed_game_ids: list[int] = field(default_factory=list)
     skipped_seasons: list[str] = field(default_factory=list)
     api_calls: int = 0
 
@@ -69,8 +70,13 @@ class LoadSummary:
             "players": self.players,
             "teams": self.teams,
             "boxscore_errors": self.boxscore_errors,
+            "failed_game_ids": self.failed_game_ids,
             "api_calls": self.api_calls,
         }
+
+    @property
+    def failed(self) -> bool:
+        return bool(self.boxscore_errors or self.failed_game_ids)
 
 
 def season_is_started(meta: dict[str, Any], today: dt.date) -> bool:
@@ -268,17 +274,20 @@ def load_boxscores(
         if not game_is_complete(game):
             batches["games"].append({**game, "ingested_at": now})
             continue
+        game_id = int(game["game_id"])
         try:
-            doc = client.boxscore(int(game["game_id"]))
+            doc = client.boxscore(game_id)
         except (OSError, TimeoutError, ValueError) as exc:
             summary.boxscore_errors += 1
-            log(f"  boxscore {game['game_id']} failed: {exc}")
+            summary.failed_game_ids.append(game_id)
+            log(f"  boxscore {game_id} failed: {exc}")
             batches["games"].append({**game, "ingested_at": now})
             continue
         parsed = parse_boxscore(doc, fallback_game=game, ingested_at=now)
         if not parsed["games"]:
             summary.boxscore_errors += 1
-            log(f"  boxscore {game['game_id']} empty")
+            summary.failed_game_ids.append(game_id)
+            log(f"  boxscore {game_id} empty")
             batches["games"].append({**game, "ingested_at": now})
             continue
         for table, rows in parsed.items():
@@ -348,6 +357,7 @@ def load_season_game_type(
     stamped = [{**g, "ingested_at": now} for g in games]
     n_games = store.merge("games", stamped)
     summary.games += n_games
+    failed_before = len(summary.failed_game_ids)
     boxed = load_boxscores(
         client,
         store,
@@ -364,11 +374,13 @@ def load_season_game_type(
     summary.goalie_season += n_g
     summary.team_season += n_t
     summary.players += n_p
+    failed_here = summary.failed_game_ids[failed_before:]
+    status = "done" if not failed_here else "error"
     store.set_checkpoint(
         {
             "season_id": season_id,
             "game_type_id": game_type_id,
-            "status": "done",
+            "status": status,
             "games_upserted": n_games,
             "boxscores_upserted": boxed,
             "updated_at": now,
@@ -377,7 +389,8 @@ def load_season_game_type(
     log(
         f"  {season_id} game_type={game_type_id}: games={n_games} "
         f"boxscores={boxed} skater_season={n_sk} goalie_season={n_g} "
-        f"team_season={n_t} players={n_p}"
+        f"team_season={n_t} players={n_p} status={status}"
+        + (f" failed={failed_here}" if failed_here else "")
     )
 
 

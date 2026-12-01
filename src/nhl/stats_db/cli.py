@@ -64,6 +64,18 @@ def _echo_summary(label: str, summary) -> None:
     typer.echo(f"{label}: {json.dumps(summary.as_dict(), default=str)}")
 
 
+def _fail_if_boxscores_failed(summary) -> None:
+    if not summary.failed:
+        return
+    typer.echo(
+        f"error: {summary.boxscore_errors} boxscore(s) failed after retries "
+        f"(game ids: {summary.failed_game_ids}); seasons with failures are not "
+        f"checkpointed as done",
+        err=True,
+    )
+    raise typer.Exit(code=1)
+
+
 @app.command("ensure")
 def ensure_cmd(
     project: str | None = typer.Option(
@@ -126,6 +138,7 @@ def backfill_cmd(
         ensure=ensure_schema,
     )
     _echo_summary("backfill", summary)
+    _fail_if_boxscores_failed(summary)
 
 
 @app.command("nightly")
@@ -169,6 +182,7 @@ def nightly_cmd(
         ensure=ensure_schema,
     )
     _echo_summary("nightly", summary)
+    _fail_if_boxscores_failed(summary)
 
 
 def main() -> None:
