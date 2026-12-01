@@ -1,0 +1,25 @@
+{
+  "data": [
+    {
+      "id": 20092010,
+      "startDate": "2009-10-01",
+      "regularSeasonEndDate": "2010-04-11",
+      "endDate": "2010-06-11",
+      "numberOfGames": 82
+    },
+    {
+      "id": 20102011,
+      "startDate": "2010-10-07",
+      "regularSeasonEndDate": "2011-04-10",
+      "endDate": "2011-06-15",
+      "numberOfGames": 82
+    },
+    {
+      "id": 20262027,
+      "startDate": "2026-10-07",
+      "regularSeasonEndDate": "2027-04-18",
+      "endDate": "2027-06-20",
+      "numberOfGames": 82
+    }
+  ]
+}

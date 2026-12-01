@@ -1,0 +1,23 @@
+{
+  "nextStartDate": "2011-04-21",
+  "previousStartDate": "2011-04-07",
+  "gameWeek": [
+    {
+      "date": "2011-04-13",
+      "games": [
+        {
+          "id": 2010030111,
+          "season": 20102011,
+          "gameType": 3,
+          "gameDate": "2011-04-13",
+          "startTimeUTC": "2011-04-13T23:00:00Z",
+          "gameState": "OFF",
+          "venue": {"default": "TD Garden"},
+          "gameOutcome": {"lastPeriodType": "OT"},
+          "awayTeam": {"id": 10, "abbrev": "TOR", "score": 3, "sog": 30},
+          "homeTeam": {"id": 6, "abbrev": "BOS", "score": 4, "sog": 29}
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "total": 5,
+  "data": [
+    {"playerId": 101, "skaterFullName": "Page One A"},
+    {"playerId": 102, "skaterFullName": "Page One B"},
+    {"playerId": 103, "skaterFullName": "Page Two A"},
+    {"playerId": 104, "skaterFullName": "Page Two B"},
+    {"playerId": 105, "skaterFullName": "Page Three A"}
+  ]
+}

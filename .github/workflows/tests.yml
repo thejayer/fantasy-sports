@@ -446,10 +446,13 @@ jobs:
       - name: Build sync image
         run: docker build -f Dockerfile.sync -t sj-sync:ci .
 
+      - name: Build NHL stats image
+        run: docker build -f Dockerfile.nhl-stats -t sj-nhl-stats:ci .
+
       - name: Assert images do not run as root
         run: |
           status=0
-          for image in sj-hub:ci sj-www:ci sj-fitness:ci sj-vibe:ci sj-sync:ci; do
+          for image in sj-hub:ci sj-www:ci sj-fitness:ci sj-vibe:ci sj-sync:ci sj-nhl-stats:ci; do
             uid="$(docker run --rm --entrypoint id "$image" -u)"
             if [ "$uid" = "0" ]; then
               echo "::error::$image runs as root (uid 0)"

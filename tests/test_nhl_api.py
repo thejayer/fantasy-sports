@@ -11,6 +11,7 @@ import pytest
 from nhl.nhl_api import (
     SEARCH,
     STATS,
+    STATS_REPORT_PAGE_SIZE,
     WEB,
     NHLClient,
     age_on,
@@ -146,6 +147,34 @@ def test_client_routes_and_throttle_counter():
     assert len(hits) == 2
     assert [c[1].get("active") for c in calls[2:]] == ["true", None]
     assert client.calls == 4
+
+
+def test_season_report_pages_until_total(monkeypatch):
+    """Live Stats API caps a page at 100; page with start/limit until total."""
+    payload = json.loads(
+        (FIXTURES / "stats" / "skater_summary_paged.json").read_text(encoding="utf-8")
+    )
+    monkeypatch.setattr("nhl.nhl_api.STATS_REPORT_PAGE_SIZE", 2)
+    starts: list[int] = []
+    limits: list[int] = []
+
+    def fetch(url, params=None):
+        params = params or {}
+        assert url == f"{STATS}/skater/summary"
+        start = int(params["start"])
+        limit = int(params["limit"])
+        starts.append(start)
+        limits.append(limit)
+        data = payload["data"]
+        return {"total": payload["total"], "data": data[start : start + limit]}
+
+    rows = NHLClient(fetch=fetch, throttle=0.0).season_report(
+        "skater", "summary", "20232024"
+    )
+    assert [r["playerId"] for r in rows] == [101, 102, 103, 104, 105]
+    assert starts == [0, 2, 4]
+    assert limits == [2, 2, 2]
+    assert STATS_REPORT_PAGE_SIZE == 100
 
 
 @pytest.mark.parametrize(

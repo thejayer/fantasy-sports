@@ -1,0 +1,22 @@
+{
+  "data": [
+    {
+      "teamId": 10,
+      "teamFullName": "Toronto Maple Leafs",
+      "teamAbbrev": "TOR",
+      "gamesPlayed": 2,
+      "wins": 1,
+      "losses": 1,
+      "otLosses": 0,
+      "points": 2,
+      "goalsFor": 7,
+      "goalsAgainst": 6,
+      "goalsForPerGame": 3.5,
+      "goalsAgainstPerGame": 3.0,
+      "shotsForPerGame": 31.0,
+      "shotsAgainstPerGame": 28.5,
+      "powerPlayPct": 0.24,
+      "penaltyKillPct": 0.8
+    }
+  ]
+}

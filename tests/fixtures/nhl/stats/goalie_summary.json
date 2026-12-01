@@ -1,0 +1,21 @@
+{
+  "data": [
+    {
+      "playerId": 9000004,
+      "goalieFullName": "Ilya Samsonov",
+      "teamAbbrevs": "TOR",
+      "gamesPlayed": 2,
+      "gamesStarted": 2,
+      "wins": 1,
+      "losses": 1,
+      "otLosses": 0,
+      "shotsAgainst": 57,
+      "saves": 51,
+      "goalsAgainst": 6,
+      "shutouts": 0,
+      "savePct": 0.895,
+      "goalsAgainstAverage": 2.95,
+      "timeOnIce": 7260.0
+    }
+  ]
+}

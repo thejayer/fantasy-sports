@@ -1,0 +1,22 @@
+{
+  "data": [
+    {
+      "playerId": 9000002,
+      "skaterFullName": "Auston Matthews",
+      "firstName": "Auston",
+      "lastName": "Matthews",
+      "positionCode": "C",
+      "shootsCatches": "L",
+      "birthDate": "1997-09-17",
+      "birthCity": "Scottsdale",
+      "birthCountryCode": "USA",
+      "nationalityCode": "USA",
+      "heightInInches": 75,
+      "weightInPounds": 208,
+      "draftYear": 2016,
+      "draftRound": 1,
+      "draftOverall": 1,
+      "firstSeasonForGameType": 20162017
+    }
+  ]
+}

@@ -31,6 +31,14 @@ USER_AGENT = "sj-nhl-sync/1 (Strictly Jayers hub)"
 DEFAULT_TIMEOUT_SECONDS = 20.0
 DEFAULT_THROTTLE_SECONDS = 0.05
 DEFAULT_MAX_ATTEMPTS = 3
+DEFAULT_RETRY_CAP_SECONDS = 60.0
+
+GAME_TYPE_REGULAR = 2
+GAME_TYPE_PLAYOFFS = 3
+BOXSCORE_GAME_TYPES = (GAME_TYPE_REGULAR, GAME_TYPE_PLAYOFFS)
+# Stats API silently caps a page at 100 even when limit is larger or -1.
+STATS_REPORT_PAGE_SIZE = 100
+_STATS_REPORT_MAX_PAGES = 500
 
 Fetch = Callable[[str, dict[str, Any] | None], Any]
 
@@ -85,6 +93,20 @@ def age_on(birth: Any, when: dt.date) -> int | None:
 # ---------------------------------------------------------------------------
 # HTTP
 # ---------------------------------------------------------------------------
+def _retry_after_seconds(exc: urllib.error.HTTPError) -> float | None:
+    raw = (exc.headers.get("Retry-After") if exc.headers else None) or None
+    if raw is None:
+        return None
+    try:
+        return min(max(float(raw), 0.0), DEFAULT_RETRY_CAP_SECONDS)
+    except (TypeError, ValueError):
+        return None
+
+
+def _http_error_retryable(exc: urllib.error.HTTPError) -> bool:
+    return exc.code == 408 or exc.code == 429 or exc.code >= 500
+
+
 def http_fetch(
     url: str,
     params: dict[str, Any] | None = None,
@@ -92,7 +114,7 @@ def http_fetch(
     timeout: float | None = None,
     attempts: int = DEFAULT_MAX_ATTEMPTS,
 ) -> Any:
-    """GET JSON with a polite UA and small retry on 5xx / network errors."""
+    """GET JSON with a polite UA and retry on 429 / 5xx / timeouts."""
     full = f"{url}?{urllib.parse.urlencode(params)}" if params else url
     request = urllib.request.Request(
         full, headers={"User-Agent": USER_AGENT, "Accept": "application/json"}
@@ -101,17 +123,27 @@ def http_fetch(
         "SJ_NHL_TIMEOUT", DEFAULT_TIMEOUT_SECONDS
     )
     last: Exception | None = None
-    for attempt in range(max(1, attempts)):
+    total = max(1, attempts)
+    for attempt in range(total):
         try:
             with urllib.request.urlopen(request, timeout=wait) as response:
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            if exc.code < 500:
+            if exc.fp is not None:
+                try:
+                    exc.read()
+                except OSError:
+                    pass
+            if not _http_error_retryable(exc) or attempt >= total - 1:
                 raise
             last = exc
+            delay = _retry_after_seconds(exc)
+            time.sleep(delay if delay is not None else 0.5 * (2**attempt))
         except (urllib.error.URLError, TimeoutError) as exc:
             last = exc
-        time.sleep(0.5 * (attempt + 1))
+            if attempt >= total - 1:
+                raise
+            time.sleep(0.5 * (2**attempt))
     assert last is not None
     raise last
 
@@ -119,8 +151,26 @@ def http_fetch(
 class NHLClient:
     """Thin wrapper over the three NHL hosts. Parsed rows, never raw payloads."""
 
-    def __init__(self, fetch: Fetch | None = None, *, throttle: float | None = None) -> None:
-        self._fetch = fetch or http_fetch
+    def __init__(
+        self,
+        fetch: Fetch | None = None,
+        *,
+        throttle: float | None = None,
+        timeout: float | None = None,
+        attempts: int | None = None,
+    ) -> None:
+        if fetch is None:
+            wait = (
+                timeout
+                if timeout is not None
+                else _env_float("SJ_NHL_TIMEOUT", DEFAULT_TIMEOUT_SECONDS)
+            )
+            tries = DEFAULT_MAX_ATTEMPTS if attempts is None else max(1, attempts)
+            self._fetch = lambda url, params=None: http_fetch(
+                url, params, timeout=wait, attempts=tries
+            )
+        else:
+            self._fetch = fetch
         self.throttle = (
             _env_float("SJ_NHL_THROTTLE", DEFAULT_THROTTLE_SECONDS)
             if throttle is None
@@ -135,24 +185,67 @@ class NHLClient:
         return self._fetch(url, params)
 
     def _report(self, kind: str, report: str, cayenne: str, sort_prop: str) -> list[dict]:
-        params = {
-            "isAggregate": "false",
-            "isGame": "false",
-            "start": 0,
-            "limit": -1,
-            "cayenneExp": cayenne,
-            "sort": json.dumps([{"property": sort_prop, "direction": "ASC"}]),
-        }
-        doc = self.get(f"{STATS}/{kind}/{report}", params)
+        """Page the stats API until ``total`` rows are collected (cap is 100/page)."""
+        rows: list[dict] = []
+        total: int | None = None
+        start = 0
+        page_size = STATS_REPORT_PAGE_SIZE
+        for _ in range(_STATS_REPORT_MAX_PAGES):
+            params = {
+                "isAggregate": "false",
+                "isGame": "false",
+                "start": start,
+                "limit": page_size,
+                "cayenneExp": cayenne,
+                "sort": json.dumps([{"property": sort_prop, "direction": "ASC"}]),
+            }
+            doc = self.get(f"{STATS}/{kind}/{report}", params)
+            page_rows = doc.get("data") if isinstance(doc, dict) else None
+            page = [r for r in page_rows or [] if isinstance(r, dict)]
+            if isinstance(doc, dict) and doc.get("total") is not None:
+                try:
+                    total = int(doc["total"])
+                except (TypeError, ValueError):
+                    total = None
+            rows.extend(page)
+            if total is not None and len(rows) >= total:
+                break
+            if not page or len(page) < page_size:
+                break
+            start += page_size
+        return rows[:total] if total is not None else rows
+
+    def season_report(
+        self,
+        kind: str,
+        report: str,
+        nhl_season: str,
+        game_type_id: int = GAME_TYPE_REGULAR,
+    ) -> list[dict]:
+        """Season table for one NHL season id and game type (2=RS, 3=playoffs)."""
+        sort_prop = "teamId" if kind == "team" else "playerId"
+        return self._report(
+            kind,
+            report,
+            f"seasonId={nhl_season} and gameTypeId={int(game_type_id)}",
+            sort_prop,
+        )
+
+    def teams(self) -> list[dict]:
+        """Stats API franchise list (``/team``)."""
+        doc = self.get(f"{STATS}/team")
         rows = doc.get("data") if isinstance(doc, dict) else None
         return [r for r in rows or [] if isinstance(r, dict)]
 
-    def season_report(self, kind: str, report: str, nhl_season: str) -> list[dict]:
-        """Regular-season table (``gameTypeId=2``) for one NHL season id."""
-        sort_prop = "teamId" if kind == "team" else "playerId"
-        return self._report(
-            kind, report, f"seasonId={nhl_season} and gameTypeId=2", sort_prop
-        )
+    def schedule_by_date(self, day: str | dt.date) -> Any:
+        """Web API week schedule starting at ``day`` (``/v1/schedule/YYYY-MM-DD``)."""
+        date = day if isinstance(day, str) else day.isoformat()
+        return self.get(f"{WEB}/schedule/{date}")
+
+    def boxscore(self, game_id: int) -> dict[str, Any]:
+        """Web API gamecenter boxscore. Empty dict when the payload is not an object."""
+        doc = self.get(f"{WEB}/gamecenter/{int(game_id)}/boxscore")
+        return doc if isinstance(doc, dict) else {}
 
     def seasons(self) -> dict[str, dict[str, Any]]:
         """``{season id: {start, end, games}}`` from the stats API season list."""
@@ -396,6 +489,7 @@ def parse_seasons(doc: Any) -> dict[str, dict[str, Any]]:
         out[str(r["id"])] = {
             "start": str(r.get("startDate") or "")[:10] or None,
             "end": str(r.get("regularSeasonEndDate") or "")[:10] or None,
+            "playoff_end": str(r.get("endDate") or "")[:10] or None,
             "games": _int(r.get("numberOfGames")),
         }
     return out
