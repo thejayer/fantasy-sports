@@ -36,6 +36,9 @@ DEFAULT_RETRY_CAP_SECONDS = 60.0
 GAME_TYPE_REGULAR = 2
 GAME_TYPE_PLAYOFFS = 3
 BOXSCORE_GAME_TYPES = (GAME_TYPE_REGULAR, GAME_TYPE_PLAYOFFS)
+# Stats API silently caps a page at 100 even when limit is larger or -1.
+STATS_REPORT_PAGE_SIZE = 100
+_STATS_REPORT_MAX_PAGES = 500
 
 Fetch = Callable[[str, dict[str, Any] | None], Any]
 
@@ -182,17 +185,35 @@ class NHLClient:
         return self._fetch(url, params)
 
     def _report(self, kind: str, report: str, cayenne: str, sort_prop: str) -> list[dict]:
-        params = {
-            "isAggregate": "false",
-            "isGame": "false",
-            "start": 0,
-            "limit": -1,
-            "cayenneExp": cayenne,
-            "sort": json.dumps([{"property": sort_prop, "direction": "ASC"}]),
-        }
-        doc = self.get(f"{STATS}/{kind}/{report}", params)
-        rows = doc.get("data") if isinstance(doc, dict) else None
-        return [r for r in rows or [] if isinstance(r, dict)]
+        """Page the stats API until ``total`` rows are collected (cap is 100/page)."""
+        rows: list[dict] = []
+        total: int | None = None
+        start = 0
+        page_size = STATS_REPORT_PAGE_SIZE
+        for _ in range(_STATS_REPORT_MAX_PAGES):
+            params = {
+                "isAggregate": "false",
+                "isGame": "false",
+                "start": start,
+                "limit": page_size,
+                "cayenneExp": cayenne,
+                "sort": json.dumps([{"property": sort_prop, "direction": "ASC"}]),
+            }
+            doc = self.get(f"{STATS}/{kind}/{report}", params)
+            page_rows = doc.get("data") if isinstance(doc, dict) else None
+            page = [r for r in page_rows or [] if isinstance(r, dict)]
+            if isinstance(doc, dict) and doc.get("total") is not None:
+                try:
+                    total = int(doc["total"])
+                except (TypeError, ValueError):
+                    total = None
+            rows.extend(page)
+            if total is not None and len(rows) >= total:
+                break
+            if not page or len(page) < page_size:
+                break
+            start += page_size
+        return rows[:total] if total is not None else rows
 
     def season_report(
         self,
