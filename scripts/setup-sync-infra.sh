@@ -232,6 +232,7 @@ if [ "${SJ_NHL_STATS:-1}" != "0" ]; then
   NHL_STATS_SCHEDULER="${SJ_NHL_STATS_SCHEDULER_JOB:-sj-nhl-stats-trigger}"
   NHL_STATS_SCHEDULE="${SJ_NHL_STATS_SCHEDULE:-0 10 * * *}"
   NHL_STATS_SA="${SJ_NHL_STATS_SA:-${SYNC_SA}}"
+  NHL_STATS_DATASET="${SJ_NHL_STATS_DATASET:-nhl_stats}"
   NHL_STATS_RUN_URI="https://run.googleapis.com/v2/projects/${PROJECT}/locations/${REGION}/jobs/${NHL_STATS_JOB}:run"
   NHL_STATS_BODY='{"overrides":{"containerOverrides":[{"args":["nightly"]}]}}'
   gcloud projects add-iam-policy-binding "${PROJECT}" \
@@ -239,12 +240,18 @@ if [ "${SJ_NHL_STATS:-1}" != "0" ]; then
     --role="roles/bigquery.jobUser" \
     --condition=None \
     --quiet >/dev/null
-  gcloud projects add-iam-policy-binding "${PROJECT}" \
-    --member="serviceAccount:${NHL_STATS_SA}" \
-    --role="roles/bigquery.dataEditor" \
-    --condition=None \
-    --quiet >/dev/null
-  echo "granted bigquery.jobUser + bigquery.dataEditor to NHL stats job SA"
+  echo "granted bigquery.jobUser (project) to NHL stats job SA"
+  if gcloud bigquery datasets describe "${NHL_STATS_DATASET}" \
+      --project="${PROJECT}" >/dev/null 2>&1; then
+    gcloud bigquery datasets add-iam-policy-binding "${NHL_STATS_DATASET}" \
+      --project="${PROJECT}" \
+      --member="serviceAccount:${NHL_STATS_SA}" \
+      --role="roles/bigquery.dataEditor" \
+      --quiet >/dev/null
+    echo "granted bigquery.dataEditor on dataset ${NHL_STATS_DATASET} (not project-wide)"
+  else
+    echo "dataset ${NHL_STATS_DATASET} does not exist yet — after nhl-stats ensure, re-run this script to grant dataset dataEditor"
+  fi
   if gcloud scheduler jobs describe "${NHL_STATS_SCHEDULER}" \
       --project="${PROJECT}" --location="${REGION}" >/dev/null 2>&1; then
     NHL_STATS_VERB=update

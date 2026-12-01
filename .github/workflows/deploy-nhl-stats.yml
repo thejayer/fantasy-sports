@@ -47,6 +47,7 @@ jobs:
       DATASET: ${{ inputs.dataset }}
       GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER }}
       GCP_DEPLOYER_SA: ${{ secrets.GCP_DEPLOYER_SA }}
+      NHL_STATS_SA: ${{ vars.SJ_NHL_STATS_SA || secrets.SJ_NHL_STATS_SA }}
     steps:
       - name: Require repository secrets
         run: |
@@ -134,6 +135,12 @@ jobs:
             --args=nightly
             --set-env-vars "$ENV_VARS"
           )
+          if [ -n "${NHL_STATS_SA:-}" ]; then
+            COMMON+=(--service-account "$NHL_STATS_SA")
+            echo "job will run as SJ_NHL_STATS_SA"
+          else
+            echo "SJ_NHL_STATS_SA unset (repo var or secret) — job uses the Cloud Run default compute SA"
+          fi
           if gcloud run jobs describe "$JOB" --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then
             gcloud run jobs update "$JOB" "${COMMON[@]}"
           else

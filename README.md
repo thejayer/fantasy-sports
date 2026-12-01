@@ -206,8 +206,11 @@ No play-by-play, shifts, or pre-2010 history. Hub runtime is not involved.
 **Tables:** `teams`, `players`, `games`, `skater_game_box`,
 `goalie_game_box`, `team_game_box`, `skater_season`, `goalie_season`,
 `team_season`, plus `ingest_checkpoint`. Game-grain tables are partitioned
-by `game_date`. Writes are staging-table `MERGE` upserts on natural keys
-(reruns never duplicate).
+by `game_date`. Writes are per-run staging-table `MERGE` upserts on natural
+keys (reruns never duplicate; concurrent jobs do not share staging tables).
+Season reports page the Stats API until `total` (100 rows/page). Backfill
+does not checkpoint a season/game type as done while any boxscore failed;
+`backfill` / `nightly` exit 1 in that case so the run is retried.
 
 ```bash
 # Local (needs GCP ADC + project env). Dataset/table create is a separate step:
@@ -229,7 +232,7 @@ deploy on merge.
 | Env | Default | Purpose |
 |---|---|---|
 | `SJ_NHL_STATS_PROJECT` / `GCP_PROJECT` / `GOOGLE_CLOUD_PROJECT` | (required) | GCP project |
-| `SJ_NHL_STATS_DATASET` | `nhl_stats` | Dataset id |
+| `SJ_NHL_STATS_DATASET` | `nhl_stats` | Dataset id (dataEditor is granted on this dataset only) |
 | `SJ_NHL_STATS_LOCATION` | `us-central1` | Dataset region |
 | `SJ_NHL_STATS_START_SEASON` | `20102011` | Backfill floor |
 | `SJ_NHL_STATS_THROTTLE` | `0.25` | Seconds between NHL API calls |
@@ -237,6 +240,7 @@ deploy on merge.
 | `SJ_NHL_STATS_ATTEMPTS` | `5` | Retries on 429 / 5xx / timeout |
 | `SJ_NHL_STATS_TZ` | `America/Chicago` | “Yesterday” for nightly |
 | `SJ_NHL_STATS_BOX_BATCH` | `50` | Boxscores per MERGE batch |
+| `SJ_NHL_STATS_SA` | (Cloud Run default) | Job runtime SA — repo var/secret; deploy `--service-account` |
 
 Source: `api-web.nhle.com/v1` (week schedule + gamecenter boxscore) and
 `api.nhle.com/stats/rest/en` (season tables, bios, teams). See
