@@ -1,0 +1,6 @@
+# Changes to CI, deploys and container builds are flagged to the repo owner.
+# Every merge into main still needs the owner's GO at the exact head.
+/.github/               @thejayer
+Dockerfile              @thejayer
+Dockerfile.*            @thejayer
+/apps/*/Dockerfile      @thejayer
