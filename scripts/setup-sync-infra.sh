@@ -38,6 +38,7 @@ gcloud services enable \
   storage.googleapis.com \
   cloudscheduler.googleapis.com \
   secretmanager.googleapis.com \
+  bigquery.googleapis.com \
   --project="${PROJECT}"
 
 PROJECT_NUMBER="$(gcloud projects describe "${PROJECT}" --format='value(projectNumber)')"
@@ -220,6 +221,49 @@ if [ "${SJ_AI_RANKINGS:-1}" != "0" ]; then
   done
 fi
 
+# --- NHL stats warehouse (public NHL API → BigQuery) -------------------------
+# Separate Cloud Run job (Dockerfile.nhl-stats), not the hub and not sj-sync.
+# Scheduler only — deploy the job with Actions → deploy nhl stats. Dataset
+# creation is `nhl-stats ensure` / `--args=ensure` (do not run it from here).
+# SJ_NHL_STATS=0 skips. Override cron with SJ_NHL_STATS_SCHEDULE (default
+# 10:00 America/Chicago, after west-coast games).
+if [ "${SJ_NHL_STATS:-1}" != "0" ]; then
+  NHL_STATS_JOB="${SJ_NHL_STATS_JOB:-sj-nhl-stats}"
+  NHL_STATS_SCHEDULER="${SJ_NHL_STATS_SCHEDULER_JOB:-sj-nhl-stats-trigger}"
+  NHL_STATS_SCHEDULE="${SJ_NHL_STATS_SCHEDULE:-0 10 * * *}"
+  NHL_STATS_SA="${SJ_NHL_STATS_SA:-${SYNC_SA}}"
+  NHL_STATS_RUN_URI="https://run.googleapis.com/v2/projects/${PROJECT}/locations/${REGION}/jobs/${NHL_STATS_JOB}:run"
+  NHL_STATS_BODY='{"overrides":{"containerOverrides":[{"args":["nightly"]}]}}'
+  gcloud projects add-iam-policy-binding "${PROJECT}" \
+    --member="serviceAccount:${NHL_STATS_SA}" \
+    --role="roles/bigquery.jobUser" \
+    --condition=None \
+    --quiet >/dev/null
+  gcloud projects add-iam-policy-binding "${PROJECT}" \
+    --member="serviceAccount:${NHL_STATS_SA}" \
+    --role="roles/bigquery.dataEditor" \
+    --condition=None \
+    --quiet >/dev/null
+  echo "granted bigquery.jobUser + bigquery.dataEditor to NHL stats job SA"
+  if gcloud scheduler jobs describe "${NHL_STATS_SCHEDULER}" \
+      --project="${PROJECT}" --location="${REGION}" >/dev/null 2>&1; then
+    NHL_STATS_VERB=update
+  else
+    NHL_STATS_VERB=create
+  fi
+  gcloud scheduler jobs "${NHL_STATS_VERB}" http "${NHL_STATS_SCHEDULER}" \
+    --project="${PROJECT}" \
+    --location="${REGION}" \
+    --schedule="${NHL_STATS_SCHEDULE}" \
+    --time-zone="${TIME_ZONE}" \
+    --uri="${NHL_STATS_RUN_URI}" \
+    --http-method=POST \
+    --headers="Content-Type=application/json" \
+    --message-body="${NHL_STATS_BODY}" \
+    --oauth-service-account-email="${SCHEDULER_SA}"
+  echo "${NHL_STATS_VERB}d scheduler ${NHL_STATS_SCHEDULER} (${NHL_STATS_SCHEDULE}, args nightly)"
+fi
+
 cat <<EOF
 
 ================================================================
@@ -251,5 +295,10 @@ The scheduler runs "${SCHEDULE}" (${TIME_ZONE}). Override with SJ_SCHEDULE
 (and optional SJ_TIMEZONE), or:
   gcloud scheduler jobs update http ${SCHEDULER_JOB} \\
     --location=${REGION} --schedule="0 6 * * *" --time-zone=${TIME_ZONE}
+
+NHL stats warehouse (sj-nhl-stats): nightly at 10:00 (${TIME_ZONE}) via
+sj-nhl-stats-trigger. Skip with SJ_NHL_STATS=0. Deploy the job with
+Actions → deploy nhl stats. Create tables with --args=ensure, then
+--args=backfill (resumable). Dataset default nhl_stats (us-central1).
 ================================================================
 EOF

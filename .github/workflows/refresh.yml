@@ -14,6 +14,10 @@ name: nightly refresh
 # The deployer SA still needs objectUser on the hub store bucket
 # (see scripts/setup-github-deployer.sh). Hub consumes the mount only when
 # deploy-hub is run with bucket set.
+#
+# NHL box-score warehouse is a separate Cloud Run job (sj-nhl-stats), not this
+# workflow. See Dockerfile.nhl-stats, .github/workflows/deploy-nhl-stats.yml,
+# and scripts/setup-sync-infra.sh (sj-nhl-stats-trigger).
 
 on:
   schedule:

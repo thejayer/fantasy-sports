@@ -1,0 +1,32 @@
+# NHL stats warehouse — scheduled Cloud Run Job (public NHL API → BigQuery).
+#
+# Build from the repo root:
+#   docker build -f Dockerfile.nhl-stats -t sj-nhl-stats .
+#
+# Does not ship the hub, ESPN sync, or ffa analytics stack.
+
+FROM python:3.12-slim-bookworm
+
+WORKDIR /app
+
+COPY pyproject.toml README.md requirements-lock.txt ./
+COPY src/nhl ./src/nhl
+
+# Warehouse job: typer CLI + BigQuery. --constraint keeps google-* pins aligned
+# with CI; google-cloud-bigquery itself is the bigquery extra.
+RUN pip install --no-cache-dir --constraint requirements-lock.txt \
+        "google-cloud-bigquery>=3.20" \
+        "typer>=0.12"
+
+ENV PYTHONPATH=/app/src \
+    PYTHONUNBUFFERED=1
+
+RUN groupadd --gid 1001 sjsync \
+    && useradd --uid 1001 --gid sjsync --create-home --shell /usr/sbin/nologin sjsync
+USER sjsync
+
+# Cloud Run Jobs override args per execution, e.g.
+#   --args=nightly
+#   --args=backfill,--from-season,20102011
+ENTRYPOINT ["python", "-m", "nhl.stats_db"]
+CMD ["nightly"]

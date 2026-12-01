@@ -197,6 +197,51 @@ ffa export-projections --season 2025 --league configs/ppr.yaml \
 Phase-by-phase design notes and backtest tables live in
 [docs/ffa.md](docs/ffa.md).
 
+## NHL stats warehouse
+
+Season and game box-score stats from the public NHL API (2010–11 through
+today, regular season + playoffs) into BigQuery dataset `nhl_stats`.
+No play-by-play, shifts, or pre-2010 history. Hub runtime is not involved.
+
+**Tables:** `teams`, `players`, `games`, `skater_game_box`,
+`goalie_game_box`, `team_game_box`, `skater_season`, `goalie_season`,
+`team_season`, plus `ingest_checkpoint`. Game-grain tables are partitioned
+by `game_date`. Writes are staging-table `MERGE` upserts on natural keys
+(reruns never duplicate).
+
+```bash
+# Local (needs GCP ADC + project env). Dataset/table create is a separate step:
+export GCP_PROJECT="<project-id>"          # or SJ_NHL_STATS_PROJECT
+pip install -e ".[bigquery]"
+nhl-stats ensure                           # once; not run by nightly/backfill
+nhl-stats backfill --from-season 20102011  # resumable per season + game type
+nhl-stats nightly                          # yesterday's games + active season
+nhl-stats nightly --date 2026-11-30 --dry-run
+```
+
+Cloud Run job `sj-nhl-stats` (`Dockerfile.nhl-stats`, CMD `nightly`):
+Actions → **deploy nhl stats**. Scheduler `sj-nhl-stats-trigger` is
+registered by `scripts/setup-sync-infra.sh` (10:00 America/Chicago;
+`SJ_NHL_STATS=0` skips). Manual execute: Actions → **nhl stats**.
+This workflow set does not create the dataset, run the backfill, or
+deploy on merge.
+
+| Env | Default | Purpose |
+|---|---|---|
+| `SJ_NHL_STATS_PROJECT` / `GCP_PROJECT` / `GOOGLE_CLOUD_PROJECT` | (required) | GCP project |
+| `SJ_NHL_STATS_DATASET` | `nhl_stats` | Dataset id |
+| `SJ_NHL_STATS_LOCATION` | `us-central1` | Dataset region |
+| `SJ_NHL_STATS_START_SEASON` | `20102011` | Backfill floor |
+| `SJ_NHL_STATS_THROTTLE` | `0.25` | Seconds between NHL API calls |
+| `SJ_NHL_TIMEOUT` | `20` | HTTP timeout (seconds) |
+| `SJ_NHL_STATS_ATTEMPTS` | `5` | Retries on 429 / 5xx / timeout |
+| `SJ_NHL_STATS_TZ` | `America/Chicago` | “Yesterday” for nightly |
+| `SJ_NHL_STATS_BOX_BATCH` | `50` | Boxscores per MERGE batch |
+
+Source: `api-web.nhle.com/v1` (week schedule + gamecenter boxscore) and
+`api.nhle.com/stats/rest/en` (season tables, bios, teams). See
+[Zmalski/NHL-API-Reference](https://github.com/Zmalski/NHL-API-Reference).
+
 ## More
 
 - [AUDIT.md](AUDIT.md) — security / correctness baseline

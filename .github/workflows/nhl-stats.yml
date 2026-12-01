@@ -1,0 +1,167 @@
+name: nhl stats
+
+# Manual execute of the NHL stats Cloud Run job (nightly or backfill).
+# Sibling of "nightly refresh" (NFL projections) and "backfill sync" (ESPN).
+# Production cadence is Cloud Scheduler sj-nhl-stats-trigger — this workflow
+# is workflow_dispatch only so the two triggers cannot double-fire.
+#
+# Deploy the job first: Actions → deploy nhl stats.
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: "GCP project ID (blank = repository secret GCP_PROJECT_ID)"
+        required: false
+        default: ""
+      region:
+        description: "Cloud Run region"
+        required: true
+        default: "us-central1"
+      job:
+        description: "Cloud Run Job name"
+        required: true
+        default: "sj-nhl-stats"
+      mode:
+        description: "Command to run on the job"
+        required: true
+        type: choice
+        default: nightly
+        options:
+          - nightly
+          - backfill
+          - ensure
+      from_season:
+        description: "Backfill --from-season (NHL id, e.g. 20102011). Blank = default."
+        required: false
+        default: ""
+      wait:
+        description: "Wait for the job execution to finish (true/false)"
+        required: true
+        default: "false"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  execute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      PROJECT_ID: ${{ inputs.project_id || secrets.GCP_PROJECT_ID }}
+      REGION: ${{ inputs.region }}
+      JOB: ${{ inputs.job }}
+      MODE: ${{ inputs.mode }}
+      FROM_SEASON: ${{ inputs.from_season }}
+      WAIT: ${{ inputs.wait }}
+      GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER }}
+      GCP_DEPLOYER_SA: ${{ secrets.GCP_DEPLOYER_SA }}
+    steps:
+      - name: Require repository secrets
+        run: |
+          set -euo pipefail
+          missing=()
+          if [ -z "${GCP_WIF_PROVIDER}" ]; then
+            missing+=(GCP_WIF_PROVIDER)
+          fi
+          if [ -z "${GCP_DEPLOYER_SA}" ]; then
+            missing+=(GCP_DEPLOYER_SA)
+          fi
+          if [ -z "${PROJECT_ID}" ]; then
+            missing+=(GCP_PROJECT_ID)
+          fi
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing GitHub Actions secrets: ${missing[*]}"
+            echo "Add them under Settings → Secrets and variables → Actions:"
+            echo "  GCP_WIF_PROVIDER, GCP_DEPLOYER_SA, GCP_PROJECT_ID"
+            exit 1
+          fi
+
+      - name: Validate inputs
+        run: |
+          for pair in "project_id=$PROJECT_ID" "region=$REGION" "job=$JOB"; do
+            name=${pair%%=*}
+            value=${pair#*=}
+            case "$value" in
+              ""|*[!A-Za-z0-9_.-]*)
+                echo "Invalid $name: only letters, digits, '.', '-' and '_' are allowed." >&2
+                exit 1 ;;
+            esac
+          done
+          case "$MODE" in
+            nightly|backfill|ensure) ;;
+            *)
+              echo "Invalid mode: $MODE" >&2
+              exit 1 ;;
+          esac
+          if [ -n "$FROM_SEASON" ]; then
+            case "$FROM_SEASON" in
+              ''|*[!0-9]*)
+                echo "Invalid from_season: $FROM_SEASON" >&2
+                exit 1 ;;
+            esac
+          fi
+
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOYER_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Ensure Cloud Run Job exists
+        run: |
+          if ! gcloud run jobs describe "$JOB" \
+            --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then
+            echo "::error::Cloud Run Job '$JOB' not found in $PROJECT_ID/$REGION."
+            echo "Deploy it first: Actions → deploy nhl stats → Run workflow"
+            exit 1
+          fi
+
+      - name: Execute job
+        id: exec
+        run: |
+          set -euo pipefail
+          ARGS=(--args="$MODE")
+          if [ "$MODE" = "backfill" ] && [ -n "$FROM_SEASON" ]; then
+            ARGS=(--args=backfill,--from-season,"$FROM_SEASON")
+          fi
+          WAIT_ARGS=()
+          if [ "$WAIT" = "true" ]; then
+            WAIT_ARGS+=(--wait)
+          fi
+          EXEC=$(gcloud run jobs execute "$JOB" \
+            --project "$PROJECT_ID" \
+            --region "$REGION" \
+            "${ARGS[@]}" \
+            "${WAIT_ARGS[@]}" \
+            --format='value(metadata.name)' | tail -n1)
+          echo "execution=$EXEC" >> "$GITHUB_OUTPUT"
+          echo "Execution: $EXEC"
+          if [ "$WAIT" = "true" ]; then
+            SUCCEEDED=$(gcloud run jobs executions describe "$EXEC" \
+              --project "$PROJECT_ID" \
+              --region "$REGION" \
+              --format='value(status.succeededCount)')
+            if [ "${SUCCEEDED:-0}" != "1" ]; then
+              echo "::error::Job execution $EXEC did not succeed (succeededCount=$SUCCEEDED)"
+              exit 1
+            fi
+          fi
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## NHL stats job execution"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Job | \`$JOB\` |"
+            echo "| Mode | \`$MODE\` |"
+            echo "| Region | \`$REGION\` |"
+            echo "| Waited | \`$WAIT\` |"
+            echo "| Execution | \`${{ steps.exec.outputs.execution }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

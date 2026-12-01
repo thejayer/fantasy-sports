@@ -1,0 +1,153 @@
+name: deploy nhl stats
+
+# Build and deploy the NHL stats warehouse as a Cloud Run Job (sj-nhl-stats).
+# Public NHL API → BigQuery. Does not touch the hub service or ESPN sync.
+#
+# Auth: Workload Identity Federation (same pool as deploy-sync-job).
+# One-time scheduler + IAM: scripts/setup-sync-infra.sh (SJ_NHL_STATS=0 skips).
+# Create the dataset/tables once with:
+#   gcloud run jobs execute sj-nhl-stats --args=ensure --region=us-central1
+# Then backfill (resumable by season):
+#   gcloud run jobs execute sj-nhl-stats --args=backfill --region=us-central1
+#
+# This workflow does not run the job after deploy (config/code only).
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: "GCP project ID (blank = repository secret GCP_PROJECT_ID)"
+        required: false
+        default: ""
+      region:
+        description: "Cloud Run region"
+        required: true
+        default: "us-central1"
+      job:
+        description: "Cloud Run Job name"
+        required: true
+        default: "sj-nhl-stats"
+      dataset:
+        description: "BigQuery dataset id"
+        required: true
+        default: "nhl_stats"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROJECT_ID: ${{ inputs.project_id || secrets.GCP_PROJECT_ID }}
+      REGION: ${{ inputs.region }}
+      JOB: ${{ inputs.job }}
+      DATASET: ${{ inputs.dataset }}
+      GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER }}
+      GCP_DEPLOYER_SA: ${{ secrets.GCP_DEPLOYER_SA }}
+    steps:
+      - name: Require repository secrets
+        run: |
+          set -euo pipefail
+          missing=()
+          if [ -z "${GCP_WIF_PROVIDER}" ]; then
+            missing+=(GCP_WIF_PROVIDER)
+          fi
+          if [ -z "${GCP_DEPLOYER_SA}" ]; then
+            missing+=(GCP_DEPLOYER_SA)
+          fi
+          if [ -z "${PROJECT_ID}" ]; then
+            missing+=(GCP_PROJECT_ID)
+          fi
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing GitHub Actions secrets: ${missing[*]}"
+            echo "Add them under Settings → Secrets and variables → Actions before this workflow can deploy:"
+            echo "  GCP_WIF_PROVIDER  — Workload Identity Federation provider resource path"
+            echo "  GCP_DEPLOYER_SA   — deployer service-account email"
+            echo "  GCP_PROJECT_ID    — GCP project ID (or pass the project_id workflow_dispatch input)"
+            exit 1
+          fi
+          echo "Deploy secrets are present."
+
+      - name: Validate inputs
+        run: |
+          for pair in "project_id=$PROJECT_ID" "region=$REGION" "job=$JOB" "dataset=$DATASET"; do
+            name=${pair%%=*}
+            value=${pair#*=}
+            case "$value" in
+              ""|*[!A-Za-z0-9_.-]*)
+                echo "Invalid $name: only letters, digits, '.', '-' and '_' are allowed." >&2
+                exit 1 ;;
+            esac
+          done
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOYER_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Enable required APIs
+        run: |
+          gcloud services enable \
+            run.googleapis.com \
+            artifactregistry.googleapis.com \
+            bigquery.googleapis.com \
+            cloudscheduler.googleapis.com \
+            iamcredentials.googleapis.com \
+            --project "$PROJECT_ID"
+
+      - name: Ensure Artifact Registry repo
+        run: |
+          gcloud artifacts repositories describe sj \
+            --location "$REGION" --project "$PROJECT_ID" 2>/dev/null \
+          || gcloud artifacts repositories create sj \
+            --repository-format=docker --location "$REGION" \
+            --project "$PROJECT_ID" --description "Strictly Jayers images"
+
+      - name: Build and push image
+        run: |
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/sj/nhl-stats:${{ github.sha }}"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -f Dockerfile.nhl-stats -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Deploy Cloud Run Job
+        run: |
+          ENV_VARS="SJ_NHL_STATS_PROJECT=$PROJECT_ID,SJ_NHL_STATS_DATASET=$DATASET,SJ_NHL_STATS_LOCATION=$REGION,SJ_NHL_STATS_TZ=America/Chicago"
+          COMMON=(
+            --project "$PROJECT_ID"
+            --region "$REGION"
+            --image "$IMAGE"
+            --max-retries 1
+            --task-timeout 24h
+            --memory 1Gi --cpu 1
+            --args=nightly
+            --set-env-vars "$ENV_VARS"
+          )
+          if gcloud run jobs describe "$JOB" --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then
+            gcloud run jobs update "$JOB" "${COMMON[@]}"
+          else
+            gcloud run jobs create "$JOB" "${COMMON[@]}"
+          fi
+
+      - name: Summary
+        run: |
+          echo "Job:     $JOB"
+          echo "Dataset: $DATASET"
+          echo "Image:   $IMAGE"
+          echo
+          echo "This workflow does not execute the job. After GO:"
+          echo "  gcloud run jobs execute $JOB --args=ensure --region=$REGION --project=$PROJECT_ID"
+          echo "  gcloud run jobs execute $JOB --args=backfill --region=$REGION --project=$PROJECT_ID"
+          echo "  gcloud run jobs execute $JOB --args=nightly --region=$REGION --project=$PROJECT_ID"
+          echo "Scheduler: ./scripts/setup-sync-infra.sh  (sj-nhl-stats-trigger)"

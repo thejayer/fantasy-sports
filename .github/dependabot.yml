@@ -24,7 +24,7 @@ updates:
     # After Dependabot bumps a pin in pyproject.toml or requirements-lock.txt,
     # regenerate the lockfile if needed:
     #   uv pip compile pyproject.toml --extra dev --extra dashboard --extra gcs \
-    #     --python-version 3.11 -o requirements-lock.txt
+    #     --extra bigquery --python-version 3.11 -o requirements-lock.txt
     # pydantic pins an exact pydantic-core; streamlit and pyarrow share a
     # crash-avoidance constraint. Group so single-package bumps stay solvable.
     groups:
