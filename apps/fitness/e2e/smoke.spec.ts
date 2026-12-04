@@ -110,6 +110,57 @@ test.describe("fitness smoke", () => {
     await expect(page.getByRole("button", { name: /Log session/ }).first()).toBeVisible();
   });
 
+  test("progress tab shows Richie and Austin daily summaries from the local fixture", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("body[data-fitness-ready='1']")).toBeVisible({
+      timeout: 15_000,
+    });
+    await page
+      .getByRole("navigation", { name: "App sections" })
+      .getByRole("button", { name: "Progress" })
+      .click();
+    const progress = page.locator("#progress");
+    await expect(progress).toBeVisible();
+    await expect(progress.getByRole("heading", { name: "Richie", exact: true })).toBeVisible();
+    await expect(progress.getByRole("tab", { name: "Austin" })).toBeVisible();
+    await expect(progress.getByRole("button", { name: /FRI DEC 4\s+Daily summary/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(progress.getByText("Calories burned").first()).toBeVisible();
+    await expect(progress.getByText("Active 684 kcal · Resting 1,712 kcal")).toBeVisible();
+    await expect(progress.getByText("11,240 of 10,000")).toBeVisible();
+    await expect(progress.getByText("Traditional Strength Training")).toBeVisible();
+    await expect(progress.getByText(/128 bpm/)).toBeVisible();
+    await expect(
+      progress.locator("#daily-day-richie-2026-12-04").getByText("Local test fixture"),
+    ).toBeVisible();
+
+    const friday = progress.getByRole("button", { name: /FRI DEC 4\s+Daily summary/ });
+    await friday.click();
+    await expect(friday).toHaveAttribute("aria-expanded", "false");
+    await expect(progress.locator("#daily-day-richie-2026-12-04")).toBeHidden();
+
+    const monday = progress.getByRole("button", { name: /MON NOV 30\s+Daily summary/ });
+    await monday.click();
+    await expect(monday).toHaveAttribute("aria-expanded", "true");
+    await expect(progress.locator("#daily-day-richie-2026-11-30")).toBeVisible();
+    await expect(progress.getByText("Functional Strength Training")).toBeVisible();
+
+    await progress.getByRole("tab", { name: "Austin" }).click();
+    await expect(progress.getByRole("heading", { name: "Austin", exact: true })).toBeVisible();
+    await expect(progress.getByRole("heading", { name: "Richie", exact: true })).toHaveCount(0);
+    await expect(progress.getByText("Indoor Cycle")).toBeVisible();
+    await expect(progress.getByText("Active 890 kcal · Resting 1,920 kcal")).toBeVisible();
+
+    await page
+      .getByRole("navigation", { name: "Fitness" })
+      .getByRole("button", { name: "Progress" })
+      .click();
+    await expect(progress).toBeVisible();
+    await expect(progress.getByRole("heading", { name: "Austin", exact: true })).toBeVisible();
+  });
+
   test("PWA manifest uses Signal Red, not Texas Tech red", async ({ request }) => {
     const response = await request.get("/manifest.webmanifest");
     expect(response.ok()).toBeTruthy();

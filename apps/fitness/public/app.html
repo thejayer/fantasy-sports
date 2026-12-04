@@ -868,8 +868,19 @@
         <section class="view" id="progress" aria-labelledby="progress-title">
           <div class="section-head">
             <div>
-              <p class="eyebrow">Trends</p>
-              <h2 id="progress-title">Performance dashboard</h2>
+              <p class="eyebrow">Progress</p>
+              <h2 id="progress-title">Richie</h2>
+            </div>
+          </div>
+          <div class="daily-person-tabs" id="daily-person-tabs" role="tablist" aria-label="People">
+            <button class="daily-person-tab" id="daily-tab-richie" type="button" role="tab" aria-selected="true" aria-controls="daily-progress" data-person="richie">Richie</button>
+            <button class="daily-person-tab" id="daily-tab-austin" type="button" role="tab" aria-selected="false" aria-controls="daily-progress" data-person="austin" tabindex="-1">Austin</button>
+          </div>
+          <div id="daily-progress" role="tabpanel" aria-labelledby="daily-tab-richie"></div>
+          <div class="section-head daily-training-head">
+            <div>
+              <p class="eyebrow">Training</p>
+              <h3>Performance dashboard</h3>
             </div>
           </div>
           <div class="analytics-grid" id="analyticsGrid"></div>
@@ -981,6 +992,7 @@
     <script src="analytics.js"></script>
     <script src="render.js"></script>
     <script src="events.js"></script>
+    <script src="progress-daily.js"></script>
     <script src="sync.js"></script>
   </body>
 </html>

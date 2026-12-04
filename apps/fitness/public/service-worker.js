@@ -1,5 +1,5 @@
 // @ts-nocheck -- ServiceWorkerGlobalScope is a separate lib from DOM.
-const cacheName = "sj-fitness-v10";
+const cacheName = "sj-fitness-v11";
 const appShell = [
   "./",
   "./app.html",
@@ -16,6 +16,7 @@ const appShell = [
   "./analytics.js",
   "./render.js",
   "./events.js",
+  "./progress-daily.js",
   "./sync.js",
   "./app.js",
   "./manifest.webmanifest",
