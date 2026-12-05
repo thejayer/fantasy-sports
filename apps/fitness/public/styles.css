@@ -4090,3 +4090,186 @@ body.dark .topbar {
   border-bottom-color: var(--color-accent) !important;
   color: var(--color-accent) !important;
 }
+
+/* Progress tab — per-person daily Apple Watch summary (local fixture). */
+.daily-person-tabs {
+  display: flex;
+  gap: 0;
+  margin: 0 0 4px;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.daily-person-tab {
+  min-height: 40px;
+  padding: 0 0.85rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.daily-person-tab[aria-selected="true"] {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+}
+
+.daily-person-tab:hover,
+.daily-person-tab:focus-visible {
+  color: var(--color-accent);
+}
+
+.daily-day {
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.daily-day-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 14px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: none;
+}
+
+.daily-day-toggle:hover,
+.daily-day-toggle:focus-visible {
+  color: var(--color-accent);
+}
+
+.daily-day-date {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.daily-day-summary {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.daily-day-chevron {
+  width: 9px;
+  height: 9px;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+
+.daily-day.is-collapsed .daily-day-chevron {
+  transform: rotate(-45deg);
+}
+
+.daily-day-body {
+  display: grid;
+  gap: 12px;
+  padding: 0 0 18px;
+}
+
+.daily-day-body[hidden] {
+  display: none !important;
+}
+
+.daily-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.daily-card {
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--color-accent);
+  border-radius: 0;
+  background: var(--surface-solid);
+  padding: 16px;
+}
+
+.daily-card .eyebrow {
+  margin: 0;
+}
+
+.daily-stat {
+  margin: 10px 0 0;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.daily-stat-unit {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.daily-meta {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.daily-nowrap {
+  white-space: nowrap;
+}
+
+.daily-steps-track {
+  margin-top: 14px;
+  background: var(--line);
+}
+
+.daily-steps-track span {
+  background: var(--color-accent);
+}
+
+.daily-workout + .daily-workout {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.daily-workout h4 {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.daily-source {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.daily-training-head {
+  margin-top: 8px;
+  padding-top: 22px;
+  border-top: 2px solid var(--color-divider);
+}
+
+@media (max-width: 720px) {
+  .daily-card-grid {
+    grid-template-columns: 1fr;
+  }
+}
