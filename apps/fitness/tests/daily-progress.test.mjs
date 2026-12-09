@@ -42,6 +42,36 @@ describe("daily progress fixture", () => {
     expect(ctx.dailyProgressStepPercent(9812, 10000)).toBe(98);
   });
 
+  it("says Today's only on the local calendar day", () => {
+    const localMidnight = new Date(2026, 11, 9, 0, 30);
+    expect(ctx.localDailyProgressDate(localMidnight)).toBe("2026-12-09");
+
+    expect(ctx.dailyProgressWorkoutTitle("2026-12-04", 2, "2026-12-04")).toBe(
+      "Today's Apple Watch workouts",
+    );
+    expect(ctx.dailyProgressWorkoutTitle("2026-12-04", 1, "2026-12-04")).toBe(
+      "Today's Apple Watch workout",
+    );
+    expect(ctx.dailyProgressWorkoutTitle("2026-11-30", 1, "2026-12-09")).toBe("Apple Watch workout");
+    expect(ctx.dailyProgressWorkoutTitle("2026-12-04", 2, "2026-12-09")).toBe("Apple Watch workouts");
+    expect(ctx.dailyProgressWorkoutTitle("2026-12-03", 0, "2026-12-09")).toBe("Apple Watch workouts");
+
+    const richie = ctx.getDailyProgressPerson("richie");
+    const past = ctx.renderDailyProgressDays(richie, { "richie:2026-12-04": true }, "2026-12-09");
+    expect(past).not.toContain("Today's");
+    expect(past).toContain("Apple Watch workouts");
+
+    const current = ctx.renderDailyProgressDays(richie, { "richie:2026-12-04": true }, "2026-12-04");
+    const titles = [...current.matchAll(/<p class="eyebrow">([^<]*Apple Watch workout[^<]*)<\/p>/g)].map(
+      (match) => match[1],
+    );
+    expect(titles).toEqual([
+      "Today's Apple Watch workouts",
+      "Apple Watch workout",
+      "Apple Watch workout",
+    ]);
+  });
+
   it("renders both people, an empty workout day, and escaped text", () => {
     const austin = ctx.getDailyProgressPerson("austin");
     const html = ctx.renderDailyProgressDays(austin, { "austin:2026-11-30": true });

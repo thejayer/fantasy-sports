@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+function progressWorkoutLabel(isoDate: string, count: number) {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const noun = count === 1 ? "Apple Watch workout" : "Apple Watch workouts";
+  return isoDate === today ? `Today's ${noun}` : noun;
+}
+
 test.describe("fitness smoke", () => {
   test("health probe", async ({ request }) => {
     const response = await request.get("/api/health");
@@ -131,6 +138,11 @@ test.describe("fitness smoke", () => {
     await expect(progress.getByText("Active 684 kcal · Resting 1,712 kcal")).toBeVisible();
     await expect(progress.getByText("11,240 of 10,000")).toBeVisible();
     await expect(progress.getByText("Traditional Strength Training")).toBeVisible();
+    await expect(
+      progress
+        .locator("#daily-day-richie-2026-12-04")
+        .getByText(progressWorkoutLabel("2026-12-04", 2), { exact: true }),
+    ).toBeVisible();
     await expect(progress.getByText(/128 bpm/)).toBeVisible();
     await expect(
       progress.locator("#daily-day-richie-2026-12-04").getByText("Local test fixture"),
@@ -146,6 +158,11 @@ test.describe("fitness smoke", () => {
     await expect(monday).toHaveAttribute("aria-expanded", "true");
     await expect(progress.locator("#daily-day-richie-2026-11-30")).toBeVisible();
     await expect(progress.getByText("Functional Strength Training")).toBeVisible();
+    await expect(
+      progress
+        .locator("#daily-day-richie-2026-11-30")
+        .getByText(progressWorkoutLabel("2026-11-30", 1), { exact: true }),
+    ).toBeVisible();
 
     await progress.getByRole("tab", { name: "Austin" }).click();
     await expect(progress.getByRole("heading", { name: "Austin", exact: true })).toBeVisible();

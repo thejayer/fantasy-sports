@@ -164,6 +164,22 @@ function formatDailyProgressCount(value) {
   return Math.round(Number(value) || 0).toLocaleString("en-US");
 }
 
+// Local calendar day as YYYY-MM-DD. Uses local date parts so a UTC
+// conversion cannot move the label across midnight.
+function localDailyProgressDate(date) {
+  const value = date instanceof Date ? date : new Date();
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function dailyProgressWorkoutTitle(isoDate, sessionCount, today) {
+  const todayKey = today || localDailyProgressDate();
+  const noun = sessionCount === 1 ? "Apple Watch workout" : "Apple Watch workouts";
+  return isoDate === todayKey ? `Today's ${noun}` : noun;
+}
+
 function dailyProgressStepPercent(steps, goal) {
   const safeGoal = Number(goal) > 0 ? Number(goal) : 10000;
   const value = Math.max(0, Number(steps) || 0);
@@ -227,10 +243,11 @@ function dailyProgressPanelId(personId, date) {
   return `daily-day-${id}-${day}`;
 }
 
-function renderDailyProgressDays(person, openMap) {
+function renderDailyProgressDays(person, openMap, today) {
   const goal = DAILY_PROGRESS_FIXTURE.stepGoal;
   const source = escapeDailyProgressText(DAILY_PROGRESS_FIXTURE.source);
   const open = openMap || {};
+  const todayKey = today || localDailyProgressDate();
   return dailyProgressDaysNewestFirst(person)
     .map((day) => {
       const summary = summarizeDailyProgressDay(day);
@@ -240,8 +257,9 @@ function renderDailyProgressDays(person, openMap) {
       const percent = dailyProgressStepPercent(summary.steps, goal);
       const clampedSteps = Math.min(summary.steps, goal);
       const panelId = dailyProgressPanelId(person.id, day.date);
-      const workoutTitle =
-        summary.sessions === 1 ? "Today's Apple Watch workout" : "Today's Apple Watch workouts";
+      const workoutTitle = escapeDailyProgressText(
+        dailyProgressWorkoutTitle(day.date, summary.sessions, todayKey),
+      );
       const sessionUnit = summary.sessions === 1 ? "session" : "sessions";
       const workoutsMarkup = summary.sessions
         ? summary.workouts.map(renderDailyProgressWorkout).join("")
