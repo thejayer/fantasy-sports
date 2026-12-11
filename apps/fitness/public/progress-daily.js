@@ -164,10 +164,19 @@ function formatDailyProgressCount(value) {
   return Math.round(Number(value) || 0).toLocaleString("en-US");
 }
 
+// `instanceof Date` is false when the Date was created in another realm,
+// which is how the Vitest vm sandbox calls this. The brand tag is shared.
+function isDailyProgressDate(value) {
+  return (
+    Object.prototype.toString.call(value) === "[object Date]" && !Number.isNaN(value.getTime())
+  );
+}
+
 // Local calendar day as YYYY-MM-DD. Uses local date parts so a UTC
-// conversion cannot move the label across midnight.
+// conversion cannot move the label across midnight. A missing or invalid
+// date falls back to the local clock.
 function localDailyProgressDate(date) {
-  const value = date instanceof Date ? date : new Date();
+  const value = isDailyProgressDate(date) ? date : new Date();
   const year = value.getFullYear();
   const month = String(value.getMonth() + 1).padStart(2, "0");
   const day = String(value.getDate()).padStart(2, "0");

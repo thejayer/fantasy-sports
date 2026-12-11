@@ -43,8 +43,18 @@ describe("daily progress fixture", () => {
   });
 
   it("says Today's only on the local calendar day", () => {
-    const localMidnight = new Date(2026, 11, 9, 0, 30);
-    expect(ctx.localDailyProgressDate(localMidnight)).toBe("2026-12-09");
+    const todayKey = ctx.localDailyProgressDate();
+    // Host Dates cross the vm realm boundary. These are not "today".
+    expect(ctx.localDailyProgressDate(new Date(2026, 11, 9, 0, 30))).toBe("2026-12-09");
+    expect(ctx.localDailyProgressDate(new Date(1999, 0, 2, 15, 45))).toBe("1999-01-02");
+    expect("1999-01-02").not.toBe(todayKey);
+    expect(ctx.localDailyProgressDate(new Date(Number.NaN))).toBe(todayKey);
+    expect(ctx.localDailyProgressDate(null)).toBe(todayKey);
+    vm.runInContext(
+      "globalThis.inRealmDay = localDailyProgressDate(new Date(2026, 11, 9, 0, 30));",
+      ctx,
+    );
+    expect(ctx.inRealmDay).toBe("2026-12-09");
 
     expect(ctx.dailyProgressWorkoutTitle("2026-12-04", 2, "2026-12-04")).toBe(
       "Today's Apple Watch workouts",
