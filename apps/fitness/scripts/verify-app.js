@@ -21,6 +21,7 @@ const requiredFiles = [
   "analytics.js",
   "render.js",
   "events.js",
+  "progress-daily.js",
   "sync.js",
   "app.js",
   "service-worker.js",
@@ -40,6 +41,7 @@ const requiredScripts = [
   "analytics.js",
   "render.js",
   "events.js",
+  "progress-daily.js",
   "sync.js",
 ];
 
