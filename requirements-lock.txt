@@ -50,7 +50,7 @@ google-api-core==2.44.0
     #   google-cloud-bigquery
     #   google-cloud-core
     #   google-cloud-storage
-google-auth==2.62.0
+google-auth==2.63.5
     # via
     #   google-api-core
     #   google-cloud-bigquery
