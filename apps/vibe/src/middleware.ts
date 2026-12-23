@@ -1,7 +1,9 @@
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
 import { authConfig } from "@/auth.config";
+import { isSignOutClearingPath } from "@/lib/auth-cookies";
 import { unauthenticatedLoginUrl } from "@/lib/auth-redirect";
 import { isPublicMetadataPath } from "@/lib/public-metadata";
 
@@ -22,7 +24,7 @@ function isPublicPath(pathname: string): boolean {
 /**
  * Members-only vibe log. Guests hit the sign-in wall.
  */
-export default auth((req) => {
+const withAuth = auth((req) => {
   const { pathname, search } = req.nextUrl;
   const bypass = process.env.AUTH_DEV_BYPASS === "1";
 
@@ -46,6 +48,13 @@ export default auth((req) => {
 
   return NextResponse.next();
 });
+
+export default function middleware(request: NextRequest) {
+  if (isSignOutClearingPath(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
+  return withAuth(request, { params: Promise.resolve({}) });
+}
 
 export const config = {
   matcher: [

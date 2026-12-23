@@ -7,6 +7,7 @@ import {
   apexRedirectUrl,
   shouldRedirectWwwToApex,
 } from "@/lib/apex-host";
+import { isSignOutClearingPath } from "@/lib/auth-cookies";
 import { unauthenticatedLoginUrl } from "@/lib/auth-redirect";
 import { isCasinoPath } from "@/lib/casino";
 import { casinoSignedOutResponse } from "@/lib/casino-gate";
@@ -87,6 +88,11 @@ const withSiteAuth = auth((request) => {
 export default function middleware(request: NextRequest) {
   const redirected = apexRedirect(request);
   if (redirected) return redirected;
+  // Auth.js `auth()` writes csrf / callback-url cookies on every request.
+  // That merge uses ResponseCookies and would clobber sign-out deletions.
+  if (isSignOutClearingPath(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
   // next-auth types this wrapper as an App Route handler (req + ctx).
   return withSiteAuth(request, { params: Promise.resolve({}) });
 }

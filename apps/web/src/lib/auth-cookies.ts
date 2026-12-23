@@ -165,25 +165,66 @@ export function withCookieDomain(setCookie: string, domain: string): string {
   return `${stripCookieDomain(setCookie)}; Domain=${domain}`;
 }
 
+/** RFC 6265 deletion timestamp. Pair with Max-Age=0 — Next's compact() drops falsy maxAge: 0. */
+export const AUTH_COOKIE_EXPIRES_EPOCH = "Thu, 01 Jan 1970 00:00:00 GMT";
+
+/** Max-Age=0 + epoch Expires. Optional Domain so shared and host-only variants can coexist. */
+export function expireAuthCookieHeader(
+  name: string,
+  options: { secure: boolean; domain?: string },
+): string {
+  const parts = [`${name}=`];
+  if (options.domain) parts.push(`Domain=${options.domain}`);
+  parts.push(
+    "Path=/",
+    "Max-Age=0",
+    `Expires=${AUTH_COOKIE_EXPIRES_EPOCH}`,
+    "SameSite=Lax",
+    "HttpOnly",
+  );
+  if (options.secure) parts.push("Secure");
+  return parts.join("; ");
+}
+
 export function expireHostOnlyCookieHeader(
   name: string,
   secure: boolean,
 ): string {
-  const parts = [
-    `${name}=`,
-    "Path=/",
-    "Max-Age=0",
-    "SameSite=Lax",
-    "HttpOnly",
-  ];
-  if (secure) parts.push("Secure");
-  return parts.join("; ");
+  return expireAuthCookieHeader(name, { secure });
 }
 
 /** Host-only deletions for session + callback cookies (and Auth.js chunks). */
 export function expireHostOnlyAuthCookies(secure: boolean): string[] {
   const names = [...sessionCookieNames(), ...callbackCookieNames()];
   return names.map((name) => expireHostOnlyCookieHeader(name, secure));
+}
+
+/**
+ * Deletions for every session and callback cookie (including .0.. .7 chunks).
+ * On a shared Strictly Jayers host this is BOTH Domain=.strictlyjayers.com
+ * and a host-only Max-Age=0 line; loopback / Vercel preview is host-only.
+ *
+ * Two same-name cookies cannot go through cookies().set() — Next's jar is a
+ * Map keyed by name, so the second write would clobber the first.
+ */
+export function authCookieDeletionHeaders(options: {
+  domain: string | undefined;
+  secure: boolean;
+}): string[] {
+  const names = [...sessionCookieNames(), ...callbackCookieNames()];
+  const out: string[] = [];
+  for (const name of names) {
+    if (options.domain) {
+      out.push(
+        expireAuthCookieHeader(name, {
+          secure: options.secure,
+          domain: options.domain,
+        }),
+      );
+    }
+    out.push(expireHostOnlyCookieHeader(name, options.secure));
+  }
+  return out;
 }
 
 export function isSecureRequest(request: Request): boolean {
@@ -199,6 +240,15 @@ export function isSecureRequest(request: Request): boolean {
 
 export function isAuthTransitionPath(pathname: string): boolean {
   return /\/api\/auth\/(callback|signout|signin)(\/|$)/.test(pathname);
+}
+
+/** Sign-out-everywhere routes. Middleware must not wrap these in Auth.js `auth()`. */
+export function isSignOutClearingPath(pathname: string): boolean {
+  return (
+    pathname === "/api/signout-all" ||
+    pathname === "/api/auth/signout-all" ||
+    pathname === "/api/auth/signout-chain"
+  );
 }
 
 /**
@@ -277,27 +327,33 @@ type AuthRouteHandlers = {
   POST: (req: never, ctx?: never) => Response | Promise<Response>;
 };
 
-/** Expire leftover host-only session cookies via Next's cookie store (sign-out routes). */
-export async function clearHostOnlyAuthCookies(
-  secure: boolean = secureAuthCookies(),
-): Promise<void> {
-  try {
-    const { cookies } = await import("next/headers");
-    const jar = await cookies();
-    for (const name of [...sessionCookieNames(), ...callbackCookieNames()]) {
-      jar.set({
-        name,
-        value: "",
-        path: "/",
-        maxAge: 0,
-        httpOnly: true,
-        sameSite: "lax",
-        secure,
-      });
-    }
-  } catch {
-    // Outside a Next request store (unit tests).
+/**
+ * Append Max-Age=0 + epoch-Expires Set-Cookie headers on the returned
+ * Response. Never cookies().set() and never Auth.js signOut() — both write
+ * Next's mutable cookie jar. finalizeResponse then appendMutableCookies
+ * re-parses headers through ResponseCookies (Map keyed by name) and
+ * parseSetCookie compact() (drops falsy maxAge: 0), so dual Domain+host-only
+ * deletions collapse and Max-Age=0 disappears.
+ *
+ * JWT sessions have no adapter / events.signOut side effect, so skipping
+ * signOut() leaves mutableCookies empty and Next passes these headers
+ * through untouched.
+ *
+ * 4xx responses did not sign anyone out (cross-site POST / expired hop) and
+ * must not clear cookies.
+ */
+export function appendAuthCookieDeletions(
+  request: Request,
+  response: Response,
+): Response {
+  if (response.status >= 400) return response;
+  const domain = sessionCookieDomain(request.headers.get("host"));
+  const secure = isSecureRequest(request);
+  response.headers.set("cache-control", "no-store");
+  for (const cookie of authCookieDeletionHeaders({ domain, secure })) {
+    response.headers.append("set-cookie", cookie);
   }
+  return response;
 }
 
 export function wrapAuthHandlers<T extends AuthRouteHandlers>(handlers: T): T {

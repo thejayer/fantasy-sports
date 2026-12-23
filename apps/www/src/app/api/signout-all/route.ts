@@ -1,5 +1,4 @@
-import { signOut } from "@/auth";
-import { clearHostOnlyAuthCookies } from "@/lib/auth-cookies";
+import { appendAuthCookieDeletions } from "@/lib/auth-cookies";
 import { startChain } from "@/lib/signout-chain";
 import { signoutSiteUrls } from "@/lib/signout-sites";
 
@@ -10,21 +9,24 @@ import { signoutSiteUrls } from "@/lib/signout-sites";
  * hands the browser to the first sign-out hop (hub, fitness, vibe), which ends
  * on /signed-out. Hub, fitness and vibe start the same chain from their own
  * POST /api/auth/signout-all. See lib/signout-chain.ts.
+ *
+ * JWT sessions: do not call Auth.js signOut() here. It only cookies().set(),
+ * and Next 16.4.6 finalizeResponse then collapses dual Set-Cookie deletions.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<Response> {
-  return startChain(request, {
-    self: "www",
-    secret: process.env.AUTH_SECRET,
-    urls: signoutSiteUrls(),
-    signOutLocal: async () => {
-      await signOut({ redirect: false });
-      await clearHostOnlyAuthCookies();
-    },
-    localLanding: "/signed-out",
-  });
+  return appendAuthCookieDeletions(
+    request,
+    await startChain(request, {
+      self: "www",
+      secret: process.env.AUTH_SECRET,
+      urls: signoutSiteUrls(),
+      signOutLocal: async () => undefined,
+      localLanding: "/signed-out",
+    }),
+  );
 }
 
 export function GET(): Response {
