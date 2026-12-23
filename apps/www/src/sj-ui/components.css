@@ -1440,6 +1440,7 @@ textarea,
     overflow-x: auto;
     scrollbar-width: none;
     grid-template-columns: none;
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 16px), transparent 100%);
   }
 
   .sj-side .sj-app-switcher::-webkit-scrollbar {
@@ -1474,8 +1475,10 @@ textarea,
     display: none;
   }
 
+  .sj-side .sj-side-item,
   .sj-side .sj-side-nav > *,
-  .sj-side .sj-side-item {
+  .sj-side .sj-side-nav > a,
+  .sj-side .sj-side-nav > button {
     flex: none;
     height: 44px;
     min-height: 44px;

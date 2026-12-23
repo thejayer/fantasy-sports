@@ -4069,6 +4069,17 @@ body.dark .topbar {
   display: none !important;
 }
 
+/* Don't inset the shared shell; the legacy .site-header width left ~11px
+   gutters that clipped the Apps switcher at 390px. */
+.site-header.sj-side {
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  border-bottom: 0;
+  padding-left: var(--sj-space-3, 12px);
+  padding-right: var(--sj-space-3, 12px);
+}
+
 .app-shell .content {
   width: 100%;
 }

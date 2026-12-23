@@ -6,7 +6,8 @@ type AppId = "portal" | "bets" | "fitness" | "vibe";
 
 export type AppSwitcherProps = {
   current?: AppId;
-  hubUrl: string;
+  /** Unused on www — Hub lives in the section nav as Fantasy. */
+  hubUrl?: string;
   betsUrl: string;
   fitnessUrl: string;
   vibeUrl: string;

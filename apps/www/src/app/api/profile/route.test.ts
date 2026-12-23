@@ -96,6 +96,26 @@ describe("PATCH /api/profile", () => {
     expect(writes).toBe(0);
   });
 
+  it("rejects a JSON null body with 400, not 500", async () => {
+    const response = await PATCH(
+      new Request("http://localhost/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: "null",
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "invalid JSON" });
+    expect(writes).toBe(0);
+  });
+
+  it("rejects a non-string display_name without leaking internals", async () => {
+    const response = await PATCH(request({ display_name: 12 }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "invalid JSON" });
+    expect(writes).toBe(0);
+  });
+
   it("preserves explicit local development bypass", async () => {
     file = emptyMembersFile();
     vi.stubEnv("AUTH_DEV_BYPASS", "1");

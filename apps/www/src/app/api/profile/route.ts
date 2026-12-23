@@ -31,6 +31,18 @@ type Body = {
 
 class ProfileAccessDeniedError extends Error {}
 
+function parseProfileBody(raw: unknown): Body | null {
+  if (raw == null || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const rec = raw as Record<string, unknown>;
+  const body: Body = {};
+  for (const key of ["display_name", "bio", "avatar_url"] as const) {
+    if (!(key in rec)) continue;
+    if (typeof rec[key] !== "string") return null;
+    body[key] = rec[key];
+  }
+  return body;
+}
+
 async function proxyToHub(request: Request): Promise<Response> {
   const { fantasyHubUrl } = getSiteConfig();
   const cookie = request.headers.get("cookie") ?? "";
@@ -69,10 +81,14 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "sign in required" }, { status: 403 });
   }
 
-  let body: Body;
+  let raw: unknown;
   try {
-    body = (await request.json()) as Body;
+    raw = await request.json();
   } catch {
+    return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
+  }
+  const body = parseProfileBody(raw);
+  if (!body) {
     return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
   }
 
