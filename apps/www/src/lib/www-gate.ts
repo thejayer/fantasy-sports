@@ -8,12 +8,31 @@
 import { isCasinoConfigured, isCasinoPath } from "@/lib/casino";
 import { isPublicMetadataPath } from "@/lib/public-metadata";
 
+/** Middleware-only. Always strip inbound copies before setting. */
+export const AUTH_SURFACE_HEADER = "x-sj-auth-surface";
+
 export function isAuthSurfacePath(pathname: string): boolean {
   if (pathname === "/login" || pathname.startsWith("/login/")) return true;
   if (pathname === "/signed-out" || pathname.startsWith("/signed-out/")) {
     return true;
   }
   return false;
+}
+
+/**
+ * Copy request headers for `NextResponse.next`, dropping any client-supplied
+ * auth-surface flag, then set it only for `/login` and `/signed-out`.
+ */
+export function applyAuthSurfaceHeader(
+  incoming: Headers,
+  pathname: string,
+): Headers {
+  const headers = new Headers(incoming);
+  headers.delete(AUTH_SURFACE_HEADER);
+  if (isAuthSurfacePath(pathname)) {
+    headers.set(AUTH_SURFACE_HEADER, "1");
+  }
+  return headers;
 }
 
 export function isTokenProtectedPath(pathname: string): boolean {

@@ -11,7 +11,7 @@ import { unauthenticatedLoginUrl } from "@/lib/auth-redirect";
 import { isCasinoPath } from "@/lib/casino";
 import { casinoSignedOutResponse } from "@/lib/casino-gate";
 import {
-  isAuthSurfacePath,
+  applyAuthSurfaceHeader,
   isCasinoPassthroughPath,
   isPublicUnauthenticatedPath,
 } from "@/lib/www-gate";
@@ -43,11 +43,7 @@ function loginRedirect(request: NextRequest): NextResponse {
 }
 
 function withAuthSurfaceHeader(request: NextRequest): Headers {
-  const headers = new Headers(request.headers);
-  if (isAuthSurfacePath(request.nextUrl.pathname)) {
-    headers.set("x-sj-auth-surface", "1");
-  }
-  return headers;
+  return applyAuthSurfaceHeader(request.headers, request.nextUrl.pathname);
 }
 
 /**

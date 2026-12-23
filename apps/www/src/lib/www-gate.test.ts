@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  AUTH_SURFACE_HEADER,
+  applyAuthSurfaceHeader,
   isAuthSurfacePath,
   isCasinoPassthroughPath,
   isPublicUnauthenticatedPath,
@@ -62,6 +64,29 @@ describe("isAuthSurfacePath", () => {
     expect(isAuthSurfacePath("/login")).toBe(true);
     expect(isAuthSurfacePath("/signed-out")).toBe(true);
     expect(isAuthSurfacePath("/")).toBe(false);
+  });
+});
+
+describe("applyAuthSurfaceHeader", () => {
+  it("sets the flag only on login and signed-out", () => {
+    expect(
+      applyAuthSurfaceHeader(new Headers(), "/login").get(AUTH_SURFACE_HEADER),
+    ).toBe("1");
+    expect(
+      applyAuthSurfaceHeader(new Headers(), "/signed-out").get(
+        AUTH_SURFACE_HEADER,
+      ),
+    ).toBe("1");
+    expect(
+      applyAuthSurfaceHeader(new Headers(), "/").get(AUTH_SURFACE_HEADER),
+    ).toBeNull();
+  });
+
+  it("drops a client-supplied flag on member pages", () => {
+    const spoofed = new Headers({ [AUTH_SURFACE_HEADER]: "1" });
+    for (const path of ["/", "/ai", "/people", "/watch", "/palworld"]) {
+      expect(applyAuthSurfaceHeader(spoofed, path).get(AUTH_SURFACE_HEADER)).toBeNull();
+    }
   });
 });
 
