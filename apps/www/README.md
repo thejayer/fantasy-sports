@@ -126,6 +126,12 @@ npm run dev                  # http://localhost:3002
 | `SJ_HUB_DIR` | Read `hub_members.json` (prod: `/app/data/sj`) |
 | `SJ_BETS_DIR` | Override `bets.json` directory (local: `fixtures/bets`) |
 | `AUTH_DEV_BYPASS` | Local / CI only — skip Google |
+| `SJ_ACCESS_REQUEST_TO` | Access-request inbox (`<recipient>`; Secret Manager `sj-access-request-to`) |
+| `SJ_SMTP_HOST` | SMTP host (`smtp.agentmail.to`; `sj-smtp-host`) |
+| `SJ_SMTP_PORT` | `465` (implicit TLS) or `587` (STARTTLS); `sj-smtp-port` |
+| `SJ_SMTP_USER` | SMTP username (`sj-smtp-user`) |
+| `SJ_SMTP_PASS` | SMTP password (`sj-smtp-pass`) |
+| `SJ_SMTP_FROM` | Envelope From (`sj-smtp-from`) |
 
 ```bash
 cd apps/www && npm test && npm run build && npm run test:e2e
@@ -208,3 +214,14 @@ and mounts `gs://<GCS_BUCKET>` **read-only** at
 | `CASINO_URL` | repo secret `CASINO_URL` (set by `deploy-portal.yml`, never printed) | Optional `/casino` proxy upstream; unset secret leaves the service value unchanged |
 | `CASINO_USER_ID_SALT` | optional repo secret (set by `deploy-portal.yml`, never printed) | HMAC key for `x-sj-user-id`; unset = plain SHA-256 of the subject |
 | `CASINO_AUTH` | unset | `none` skips the Google ID token (tests only) |
+| `SJ_ACCESS_REQUEST_TO` | secret `sj-access-request-to:latest` | Access-request inbox (`<recipient>`) |
+| `SJ_SMTP_HOST` | secret `sj-smtp-host:latest` | AgentMail host `smtp.agentmail.to` |
+| `SJ_SMTP_PORT` | secret `sj-smtp-port:latest` | `465` implicit TLS or `587` STARTTLS |
+| `SJ_SMTP_USER` | secret `sj-smtp-user:latest` | SMTP username |
+| `SJ_SMTP_PASS` | secret `sj-smtp-pass:latest` | SMTP password |
+| `SJ_SMTP_FROM` | secret `sj-smtp-from:latest` | Envelope From (never the requester) |
+
+Access-request SMTP is fail-closed: unset/invalid config returns a generic
+`503`. Create the Secret Manager names above, then add them to
+`--set-secrets` on `sj-www` (see [PORTAL.md](../../PORTAL.md#request-access-agentmail-smtp)).
+Do not commit addresses or passwords. Throttle is per-instance in-memory.

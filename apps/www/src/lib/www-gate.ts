@@ -3,6 +3,9 @@
  * redirects to /login. Token-protected routes (revalidate / ingest / cron)
  * live on the other apps; listed here so a copy-paste of this gate stays
  * honest if they are added.
+ *
+ * POST /api/access-request is the login-card form (no session). Other methods
+ * on that path are 405 in middleware, not a login redirect.
  */
 
 import { isCasinoConfigured, isCasinoPath } from "@/lib/casino";
@@ -43,7 +46,17 @@ export function isTokenProtectedPath(pathname: string): boolean {
   return false;
 }
 
-export function isPublicUnauthenticatedPath(pathname: string): boolean {
+export function isAccessRequestPath(pathname: string): boolean {
+  return pathname === "/api/access-request";
+}
+
+export function isPublicUnauthenticatedPath(
+  pathname: string,
+  method?: string,
+): boolean {
+  if (isAccessRequestPath(pathname)) {
+    return method === undefined || method.toUpperCase() === "POST";
+  }
   if (isAuthSurfacePath(pathname)) return true;
   if (pathname === "/api/health") return true;
   if (pathname.startsWith("/api/auth")) return true;

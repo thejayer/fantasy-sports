@@ -1,0 +1,213 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  ACCESS_REQUEST_CONFIRMATION,
+  MAX_BODY_BYTES,
+  MAX_NAME_LENGTH,
+  MAX_NOTE_LENGTH,
+  containsHeaderUnsafe,
+  contentTypeIsJson,
+  formatAccessRequestBody,
+  isHoneypotFilled,
+  parseAccessRequestJson,
+  stripHeaderUnsafe,
+  validateAccessRequestFields,
+} from "./access-request";
+import {
+  ACCESS_REQUEST_EMAIL_LIMIT,
+  clientIpKey,
+  createSlidingWindowLimiter,
+  takeAccessRequestSlots,
+} from "./access-request-rate-limit";
+
+describe("validateAccessRequestFields", () => {
+  const valid = {
+    name: "Ada",
+    email: "Ada@SJ.com",
+    note: "I play in the group chat.",
+  };
+
+  it("normalizes email and accepts a complete payload", () => {
+    const result = validateAccessRequestFields(valid);
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        name: "Ada",
+        email: "ada@sj.com",
+        note: "I play in the group chat.",
+      },
+    });
+  });
+
+  it("requires name, email, and note", () => {
+    const result = validateAccessRequestFields({});
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.fields.name).toBeTruthy();
+    expect(result.fields.email).toBeTruthy();
+    expect(result.fields.note).toBeTruthy();
+  });
+
+  it("rejects an invalid email", () => {
+    const result = validateAccessRequestFields({
+      ...valid,
+      email: "not-an-email",
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.fields.email).toMatch(/valid email/i);
+  });
+
+  it("rejects oversize fields", () => {
+    const name = validateAccessRequestFields({
+      ...valid,
+      name: "A".repeat(MAX_NAME_LENGTH + 1),
+    });
+    expect(name.ok).toBe(false);
+    const note = validateAccessRequestFields({
+      ...valid,
+      note: "n".repeat(MAX_NOTE_LENGTH + 1),
+    });
+    expect(note.ok).toBe(false);
+  });
+
+  it("rejects CR/LF in name or email (header injection)", () => {
+    expect(containsHeaderUnsafe("Ada\r\nBcc: evil@example.com")).toBe(true);
+    const name = validateAccessRequestFields({
+      ...valid,
+      name: "Ada\r\nBcc: evil@example.com",
+    });
+    expect(name.ok).toBe(false);
+    const email = validateAccessRequestFields({
+      ...valid,
+      email: "ada@sj.com\r\nCc: evil@example.com",
+    });
+    expect(email.ok).toBe(false);
+    expect(stripHeaderUnsafe("Ada\r\nBcc: x")).toBe("Ada Bcc: x");
+  });
+});
+
+describe("parseAccessRequestJson", () => {
+  it("rejects a missing or non-JSON content type", async () => {
+    const missing = await parseAccessRequestJson(
+      new Request("https://example.com/api/access-request", {
+        method: "POST",
+        body: "{}",
+      }),
+    );
+    expect(missing).toEqual({ ok: false, status: 415 });
+    const html = await parseAccessRequestJson(
+      new Request("https://example.com/api/access-request", {
+        method: "POST",
+        headers: { "content-type": "text/plain" },
+        body: "{}",
+      }),
+    );
+    expect(html).toEqual({ ok: false, status: 415 });
+    expect(contentTypeIsJson("application/json; charset=utf-8")).toBe(true);
+  });
+
+  it("rejects an oversize body", async () => {
+    const result = await parseAccessRequestJson(
+      new Request("https://example.com/api/access-request", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: `"${"x".repeat(MAX_BODY_BYTES)}"`,
+      }),
+    );
+    expect(result).toEqual({ ok: false, status: 413 });
+  });
+
+  it("rejects invalid JSON", async () => {
+    const result = await parseAccessRequestJson(
+      new Request("https://example.com/api/access-request", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{",
+      }),
+    );
+    expect(result).toEqual({ ok: false, status: 400 });
+  });
+});
+
+describe("honeypot and copy", () => {
+  it("treats a filled website field as a bot", () => {
+    expect(isHoneypotFilled("https://spam.example")).toBe(true);
+    expect(isHoneypotFilled("  ")).toBe(false);
+    expect(isHoneypotFilled(undefined)).toBe(false);
+  });
+
+  it("keeps confirmation copy generic", () => {
+    expect(ACCESS_REQUEST_CONFIRMATION.toLowerCase()).not.toMatch(
+      /allowlist|already|member|denied/,
+    );
+    const body = formatAccessRequestBody({
+      name: "Ada",
+      email: "ada@sj.com",
+      note: "Friend of the league.",
+    });
+    expect(body).toContain("ada@sj.com");
+    expect(body).toContain("Friend of the league.");
+  });
+});
+
+describe("sliding-window rate limit", () => {
+  it("returns 429-shaped retryAfter after the cap and stays bounded", () => {
+    const store = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 2,
+      maxKeys: 3,
+    });
+    const t0 = 1_000_000;
+    expect(store.take("a", t0).ok).toBe(true);
+    expect(store.take("a", t0 + 1).ok).toBe(true);
+    const blocked = store.take("a", t0 + 2);
+    expect(blocked.ok).toBe(false);
+    if (blocked.ok) return;
+    expect(blocked.retryAfterSec).toBeGreaterThanOrEqual(1);
+
+    expect(store.take("b", t0).ok).toBe(true);
+    expect(store.take("c", t0).ok).toBe(true);
+    expect(store.size()).toBe(3);
+    expect(store.take("d", t0).ok).toBe(true);
+    expect(store.size()).toBe(3);
+  });
+
+  it("throttles per IP and per email independently", () => {
+    const ip = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 1,
+      maxKeys: 8,
+    });
+    const email = createSlidingWindowLimiter({
+      ...ACCESS_REQUEST_EMAIL_LIMIT,
+      maxHits: 1,
+      windowMs: 60_000,
+    });
+    const first = takeAccessRequestSlots({
+      ipKey: "ip:1.1.1.1",
+      emailKey: "email:ada@sj.com",
+      now: 5_000,
+      ipStore: ip,
+      emailStore: email,
+    });
+    expect(first.ok).toBe(true);
+    const second = takeAccessRequestSlots({
+      ipKey: "ip:1.1.1.1",
+      emailKey: "email:ada@sj.com",
+      now: 5_001,
+      ipStore: ip,
+      emailStore: email,
+    });
+    expect(second.ok).toBe(false);
+    if (second.ok) return;
+    expect(second.retryAfterSec).toBeGreaterThanOrEqual(1);
+  });
+
+  it("reads the first X-Forwarded-For hop", () => {
+    const req = new Request("https://example.com/api/access-request", {
+      headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" },
+    });
+    expect(clientIpKey(req)).toBe("ip:203.0.113.9");
+  });
+});

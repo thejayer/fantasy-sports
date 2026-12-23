@@ -21,9 +21,9 @@ Fitness restyles the training-log PWA onto the same tokens (`FITNESS.md`).
   cookies use `Domain=.strictlyjayers.com` (host-only on localhost and
   `*.vercel.app` previews) so one sign-in covers every host. CSRF (`__Host-`)
   and PKCE stay host-only. Unauthenticated visitors on the apex only reach
-  `/login`, `/signed-out`, `/api/health`, `/api/auth/*`, `/api/me`, and chrome.
-  Product hosts 307 to that login with `callbackUrl` set to the original URL.
-  Do not put a service worker on the apex.
+  `/login`, `/signed-out`, `/api/health`, `/api/auth/*`, `/api/me`,
+  `POST /api/access-request`, and chrome. Product hosts 307 to that login with
+  `callbackUrl` set to the original URL. Do not put a service worker on the apex.
 - **Snapshot / hub data**: `sj-www` mounts the hub bucket **read-only** so
   `/bets` can read `hub_members.json` and `bets/{bets,parlay_legs,public_warnings,record_splits,tailing_legs,options}.json`. Member pages
   still require a session before they read that mount.
@@ -247,3 +247,32 @@ FITNESS_URL=https://fitness.strictlyjayers.com
 Fantasy hub domain work stays in [HUB.md](HUB.md) (`fantasy` CNAME). Apex
 mapping is intentionally separate so a portal deploy cannot clobber hub
 `AUTH_URL`.
+
+## Request access (AgentMail SMTP)
+
+The login card (`/login`) has a **Request access** disclosure that `POST`s
+JSON to `/api/access-request` (same-origin only; unauthenticated). Delivery
+is plain-text SMTP. Fail-closed: if any of the env vars below is missing or
+invalid, the handler returns a generic `503` and does not name the variable.
+
+Wire these on Cloud Run `sj-www` from Secret Manager (create the secrets,
+then add them to `--set-secrets` on the next portal deploy). Do not put
+addresses or passwords in the repo.
+
+| Env var | Secret Manager name | Notes |
+|---|---|---|
+| `SJ_ACCESS_REQUEST_TO` | `sj-access-request-to` | Inbox that receives the form (`<recipient>`) |
+| `SJ_SMTP_HOST` | `sj-smtp-host` | AgentMail SMTP host: `smtp.agentmail.to` |
+| `SJ_SMTP_PORT` | `sj-smtp-port` | `465` (implicit TLS) or `587` (STARTTLS) |
+| `SJ_SMTP_USER` | `sj-smtp-user` | SMTP username |
+| `SJ_SMTP_PASS` | `sj-smtp-pass` | SMTP password |
+| `SJ_SMTP_FROM` | `sj-smtp-from` | Envelope From (must be a valid address the AgentMail account may send as) |
+
+The requester address is never used as `From`; it is in the body and as
+`Reply-To` after CR/LF stripping. A filled hidden `website` field returns the
+same generic `202` confirmation and sends nothing.
+
+Throttle is an in-memory sliding window **per Cloud Run instance** (bounded
+map). It is not a global quota — extra instances each have their own bucket.
+Vercel previews need the same env vars or the form returns `503`. Outbound
+SMTP is blocked in CI / this VM; unit tests inject a mock transport.
