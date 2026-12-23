@@ -23,9 +23,13 @@
 .acct-btn:hover:not(:disabled) {
   background: color-mix(in srgb, var(--sj-surface-2) 70%, var(--sj-text) 8%);
 }
-.acct-btn:disabled {
-  opacity: 0.55;
-  cursor: default;
+.acct-btn:disabled,
+.acct-btn-primary:disabled {
+  opacity: 1;
+  background: var(--sj-surface-2);
+  color: var(--sj-muted);
+  border-color: var(--sj-hairline);
+  cursor: not-allowed;
 }
 .acct-btn:focus-visible,
 .acct-menu-row:focus-visible,

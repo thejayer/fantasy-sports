@@ -3,6 +3,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { SignOutButton } from "@/components/SignOutDialog";
 import { SideProfile } from "@/components/SideProfile";
+import { getVibeActor } from "@/lib/session";
 import { getVibeSiteConfig } from "@/lib/site";
 import { AppSwitcher } from "@/components/AppSwitcher";
 
@@ -13,6 +14,12 @@ type Props = {
 
 export async function Chrome({ current, children }: Props) {
   const session = await auth().catch(() => null);
+  const actor = await getVibeActor().catch(() => null);
+  const profileUser =
+    session?.user ??
+    (actor
+      ? { name: actor.name, email: actor.email, image: actor.image }
+      : null);
   const { communitySiteUrl, fantasyHubUrl, fitnessUrl, vibeUrl } =
     getVibeSiteConfig();
   return (
@@ -66,7 +73,7 @@ export async function Chrome({ current, children }: Props) {
         <div className="sj-side-foot">
           <SideProfile
             profileUrl={`${communitySiteUrl}/profile`}
-            initialUser={session?.user ?? null}
+            initialUser={profileUser}
           />
           <SignOutButton
             action="/api/auth/signout-all"

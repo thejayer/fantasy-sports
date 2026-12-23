@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ScrollX } from "@/components/ScrollX";
 import { buildPortfolioRows } from "@/lib/portfolio";
 import type { HomeLeagueCard } from "@/lib/member-home";
 import { sportFormatLabel } from "@/lib/league";
@@ -32,7 +33,7 @@ export function PortfolioTable({
         {" — "}
         open a row for the full card below.
       </p>
-      <div className="panel table-scroll portfolio-table-wrap sj-scroll-x">
+      <ScrollX className="panel table-scroll portfolio-table-wrap">
         <table className="table-cards portfolio-table">
           <thead>
             <tr>
@@ -83,7 +84,7 @@ export function PortfolioTable({
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollX>
     </section>
   );
 }
