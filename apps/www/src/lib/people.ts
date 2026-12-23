@@ -1,7 +1,8 @@
 /**
  * Curated X directory for /people (roadmap P.8).
  * Hand-edited — official profile links only, no X API.
- * Portraits are committed under /public/people (Wikimedia Commons); no runtime fetch.
+ * Portraits live under content-images/people and are served only to
+ * allowlisted members (Wikimedia Commons); no runtime fetch.
  */
 
 export const PEOPLE_LANES = ["builders", "ai", "sports"] as const;
@@ -16,7 +17,7 @@ export type InfluentialPerson = {
   /** Two–three sentence bio for the leadership card. */
   bio: string;
   lane: PersonLane;
-  /** Static path under apps/www/public, e.g. /people/elon.jpg */
+  /** Authenticated path, e.g. /people/elon.jpg */
   photo?: string;
   /** Short photographer / source line (required when photo is set). */
   photoCredit?: string;

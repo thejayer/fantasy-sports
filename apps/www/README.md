@@ -21,10 +21,10 @@ When unset, `/casino` is a 404, the nav link is hidden and robots disallows
 
 - **Sign-in gate.** Everything under `/casino/**` — images and static assets
   included — needs the same Strictly Jayers Auth.js session as `/bets`
-  (`middleware.ts` adds a second matcher entry because the main one skips
-  image extensions; the Route Handler checks the session again). Signed-out
-  page loads redirect to `/login?callbackUrl=<path+query>`; signed-out
-  assets and API calls get `401`.
+  (`middleware.ts` matches image-extension paths; a second matcher entry
+  still covers `/casino/**`; the Route Handler checks the session again).
+  Signed-out page loads redirect to `/login?callbackUrl=<path+query>`;
+  signed-out assets and API calls get `401`.
 - **Service-to-service auth.** The portal fetches a Google ID token from the
   metadata server (audience = the `CASINO_URL` origin), caches it until about
   5 minutes before expiry, and sends it upstream as `Authorization: Bearer`.

@@ -108,6 +108,46 @@ test.describe("portal lockdown", () => {
     await expect(res.json()).resolves.toMatchObject({ ok: true });
   });
 
+  test("spoofed auth-surface header does not skip the gate on image 404s", async ({
+    request,
+  }) => {
+    for (const path of ["/nope.png", "/nope.jpg"]) {
+      const res = await request.get(path, {
+        maxRedirects: 0,
+        headers: { "x-sj-auth-surface": "1" },
+      });
+      expect(res.status()).toBe(307);
+      expect(res.headers()["location"]).toMatch(/\/login/);
+    }
+  });
+
+  test("member portraits and the hero image are gated", async ({ request }) => {
+    for (const path of ["/people/elon.jpg", "/hero-atmosphere.jpg"]) {
+      const res = await request.get(path, { maxRedirects: 0 });
+      expect([307, 401]).toContain(res.status());
+      if (res.status() === 307) {
+        expect(res.headers()["location"]).toMatch(/\/login/);
+      }
+    }
+    const favicon = await request.get("/favicon.ico");
+    expect(favicon.status()).toBe(200);
+  });
+
+  test("login does not request gated images", async ({ page }) => {
+    const gated: string[] = [];
+    page.on("request", (req) => {
+      const pathname = new URL(req.url()).pathname;
+      if (pathname.startsWith("/people/") || pathname === "/hero-atmosphere.jpg") {
+        gated.push(pathname);
+      }
+    });
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Request access" })).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    expect(gated).toEqual([]);
+  });
+
   test("robots.txt does not list member pages as allowed", async ({
     request,
   }) => {

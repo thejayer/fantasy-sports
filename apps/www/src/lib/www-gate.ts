@@ -13,6 +13,8 @@ import { isPublicMetadataPath } from "@/lib/public-metadata";
 
 /** Middleware-only. Always strip inbound copies before setting. */
 export const AUTH_SURFACE_HEADER = "x-sj-auth-surface";
+/** Middleware-set pathname. Never trust a client copy. */
+export const PATHNAME_HEADER = "x-sj-pathname";
 
 export function isAuthSurfacePath(pathname: string): boolean {
   if (pathname === "/login" || pathname.startsWith("/login/")) return true;
@@ -24,7 +26,7 @@ export function isAuthSurfacePath(pathname: string): boolean {
 
 /**
  * Copy request headers for `NextResponse.next`, dropping any client-supplied
- * auth-surface flag, then set it only for `/login` and `/signed-out`.
+ * auth-surface / pathname flags, then set them from the real request path.
  */
 export function applyAuthSurfaceHeader(
   incoming: Headers,
@@ -32,6 +34,8 @@ export function applyAuthSurfaceHeader(
 ): Headers {
   const headers = new Headers(incoming);
   headers.delete(AUTH_SURFACE_HEADER);
+  headers.delete(PATHNAME_HEADER);
+  headers.set(PATHNAME_HEADER, pathname);
   if (isAuthSurfacePath(pathname)) {
     headers.set(AUTH_SURFACE_HEADER, "1");
   }

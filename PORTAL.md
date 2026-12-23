@@ -65,9 +65,9 @@ in Discord. Home tile links here (Soon only if join copy is marked empty).
 **People** lives at `/people` — a bank-style leadership desk (portrait, bio,
 Follow on X) of influential accounts (Elon, Jensen Huang, AI lab leads,
 NFL/golf). Official `x.com/{handle}` links only. Portraits are committed
-under `apps/www/public/people/` from Wikimedia Commons (credited on each
-card); missing shots use a monogram. Edit `INFLUENTIAL_PEOPLE` in
-`apps/www/src/lib/people.ts`. No X API.
+under `apps/www/content-images/people/` and served only to allowlisted
+members (Wikimedia Commons, credited on each card); missing shots use a
+monogram. Edit `INFLUENTIAL_PEOPLE` in `apps/www/src/lib/people.ts`. No X API.
 
 **Fitness** is a sibling host (`FITNESS_URL`, default
 `https://fitness.strictlyjayers.com`) — nav More, People, and the home

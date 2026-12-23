@@ -34,15 +34,39 @@ function allowHttpLocal(url: URL): boolean {
   return !productionSjProcess();
 }
 
+function isDefaultPortForScheme(url: URL): boolean {
+  if (url.port === "") return true;
+  if (url.protocol === "https:" && url.port === "443") return true;
+  if (url.protocol === "http:" && url.port === "80") return true;
+  return false;
+}
+
 function isAllowedAbsolute(url: URL): boolean {
   if (url.username || url.password) return false;
+  if (url.pathname.startsWith("//")) return false;
   if (allowHttpLocal(url)) return true;
   if (url.protocol !== "https:") return false;
+  if (!isDefaultPortForScheme(url)) return false;
   return ALLOWED_HOSTS.has(url.hostname.toLowerCase());
 }
 
 function relativeFromResolved(resolved: URL): string {
   return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+}
+
+function staysOnProbe(resolved: URL): boolean {
+  return (
+    resolved.origin === PROBE_ORIGIN &&
+    !resolved.username &&
+    !resolved.password &&
+    !resolved.pathname.startsWith("//")
+  );
+}
+
+function isSafeRelativeResult(relative: string): boolean {
+  if (!relative.startsWith("/") || relative.startsWith("//")) return false;
+  if (relative.includes("\\")) return false;
+  return true;
 }
 
 /**
@@ -67,9 +91,18 @@ export function safeCallbackUrl(
     } catch {
       return fallback;
     }
-    if (resolved.origin !== PROBE_ORIGIN) return fallback;
-    if (resolved.username || resolved.password) return fallback;
-    return relativeFromResolved(resolved);
+    if (!staysOnProbe(resolved)) return fallback;
+    const relative = relativeFromResolved(resolved);
+    if (!isSafeRelativeResult(relative)) return fallback;
+    let again: URL;
+    try {
+      again = new URL(relative, PROBE_ORIGIN);
+    } catch {
+      return fallback;
+    }
+    if (!staysOnProbe(again)) return fallback;
+    if (relativeFromResolved(again) !== relative) return fallback;
+    return relative;
   }
 
   if (!/^https?:/i.test(candidate)) return fallback;

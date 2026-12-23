@@ -6,7 +6,11 @@ import { AvatarMenu } from "@/components/AvatarMenu";
 import { SHARED_THEME_INIT_SCRIPT } from "@/components/SideProfile";
 import { portalCopy } from "@/lib/content";
 import { requireBetsActor } from "@/lib/session";
-import { AUTH_SURFACE_HEADER } from "@/lib/www-gate";
+import {
+  AUTH_SURFACE_HEADER,
+  PATHNAME_HEADER,
+  isAuthSurfacePath,
+} from "@/lib/www-gate";
 import { getSiteConfig } from "@/lib/site";
 import { AppSwitcher } from "@/components/AppSwitcher";
 import { SideNav } from "@/components/SideNav";
@@ -71,8 +75,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const incoming = await headers();
   const authSurface =
-    (await headers()).get(AUTH_SURFACE_HEADER) === "1";
+    incoming.get(AUTH_SURFACE_HEADER) === "1" &&
+    isAuthSurfacePath(incoming.get(PATHNAME_HEADER) ?? "");
   if (!authSurface) {
     await requireBetsActor();
   }

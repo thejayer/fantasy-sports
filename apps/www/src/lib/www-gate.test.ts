@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   AUTH_SURFACE_HEADER,
+  PATHNAME_HEADER,
   applyAuthSurfaceHeader,
   isAccessRequestPath,
   isAuthSurfacePath,
@@ -56,6 +57,10 @@ describe("isPublicUnauthenticatedPath", () => {
       "/",
       "/ai",
       "/people",
+      "/people/elon.jpg",
+      "/hero-atmosphere.jpg",
+      "/nope.png",
+      "/nope.jpg",
       "/watch",
       "/palworld",
       "/bets",
@@ -85,31 +90,38 @@ describe("isAuthSurfacePath", () => {
 
 describe("applyAuthSurfaceHeader", () => {
   it("sets the flag only on login and signed-out", () => {
-    expect(
-      applyAuthSurfaceHeader(new Headers(), "/login").get(AUTH_SURFACE_HEADER),
-    ).toBe("1");
+    const login = applyAuthSurfaceHeader(new Headers(), "/login");
+    expect(login.get(AUTH_SURFACE_HEADER)).toBe("1");
+    expect(login.get(PATHNAME_HEADER)).toBe("/login");
     expect(
       applyAuthSurfaceHeader(new Headers(), "/signed-out").get(
         AUTH_SURFACE_HEADER,
       ),
     ).toBe("1");
-    expect(
-      applyAuthSurfaceHeader(new Headers(), "/").get(AUTH_SURFACE_HEADER),
-    ).toBeNull();
+    const home = applyAuthSurfaceHeader(new Headers(), "/");
+    expect(home.get(AUTH_SURFACE_HEADER)).toBeNull();
+    expect(home.get(PATHNAME_HEADER)).toBe("/");
   });
 
   it("drops a client-supplied flag on member pages and API routes", () => {
-    const spoofed = new Headers({ [AUTH_SURFACE_HEADER]: "1" });
+    const spoofed = new Headers({
+      [AUTH_SURFACE_HEADER]: "1",
+      [PATHNAME_HEADER]: "/login",
+    });
     for (const path of [
       "/",
       "/ai",
       "/people",
+      "/people/elon.jpg",
+      "/nope.png",
       "/watch",
       "/palworld",
       "/api/access-request",
       "/api/health",
     ]) {
-      expect(applyAuthSurfaceHeader(spoofed, path).get(AUTH_SURFACE_HEADER)).toBeNull();
+      const headers = applyAuthSurfaceHeader(spoofed, path);
+      expect(headers.get(AUTH_SURFACE_HEADER)).toBeNull();
+      expect(headers.get(PATHNAME_HEADER)).toBe(path);
     }
   });
 });

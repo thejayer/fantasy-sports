@@ -32,6 +32,9 @@ export default defineConfig({
         `cp -R "${path.join(appRoot, "public")}/." "${path.join(standaloneRoot, "apps/www/public")}/"; ` +
         `fi`,
       `cp -R "${path.join(appRoot, "public")}" "${path.join(standaloneRoot, "public")}" 2>/dev/null || true`,
+      `mkdir -p "${path.join(standaloneRoot, "content-images")}" "${path.join(standaloneRoot, "apps/www/content-images")}"`,
+      `cp -R "${path.join(appRoot, "content-images")}/." "${path.join(standaloneRoot, "content-images")}/"`,
+      `cp -R "${path.join(appRoot, "content-images")}/." "${path.join(standaloneRoot, "apps/www/content-images")}/"`,
       `mkdir -p "${path.join(standaloneRoot, "fixtures")}" "${path.join(standaloneRoot, "apps/www/fixtures")}"`,
       `cp -R "${path.join(appRoot, "fixtures")}/." "${path.join(standaloneRoot, "fixtures")}/"`,
       `cp -R "${path.join(appRoot, "fixtures")}/." "${path.join(standaloneRoot, "apps/www/fixtures")}/"`,
