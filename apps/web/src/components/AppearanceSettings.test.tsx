@@ -29,12 +29,11 @@ describe("AppearanceSettings", () => {
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
 
-  it("offers labeled accent choices", async () => {
-    const user = userEvent.setup();
+  it("offers only the Signal Red accent", () => {
     render(<AppearanceSettings />);
-    await user.click(screen.getByRole("button", { name: "Pine" }));
-    expect(
-      document.documentElement.style.getPropertyValue("--color-accent"),
-    ).toBe("#1f4d3a");
+    expect(screen.getByRole("button", { name: "Signal Red" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pine" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ink" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cobalt" })).toBeNull();
   });
 });

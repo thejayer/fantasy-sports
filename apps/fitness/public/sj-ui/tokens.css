@@ -7,14 +7,19 @@
 :root {
   color-scheme: dark;
 
-  --sj-bg: #0b0d10;
-  --sj-surface-1: #12151a;
-  --sj-surface-2: #1a1e24;
+  /* Obsidian /login palette — promoted site-wide. */
+  --sj-bg: #07080b;
+  --sj-surface-1: #0b0d10;
+  --sj-surface-2: #12151a;
   --sj-hairline: rgba(255, 255, 255, 0.08);
-  --sj-text: #f2f4f7;
+  --sj-text: #f5f6f8;
   --sj-muted: #9aa3ae;
-  --sj-subtle: #5f6873;
+  --sj-subtle: #8b95a3;
+  --sj-placeholder: #8b95a3;
   --sj-accent: #ec3013;
+  --sj-accent-hover: #ff3a1c;
+  --sj-bloom: #991b1b;
+  --sj-input: #101318;
   --sj-win: #22c55e;
   --sj-loss: #ef4444;
   --sj-push: #a1a1aa;
@@ -68,10 +73,10 @@
   --color-accent: var(--sj-accent);
   --color-accent-2: #e15b47;
   --color-divider: var(--sj-hairline);
-  --color-neutral-100: #1a1e24;
-  --color-neutral-200: #22262d;
+  --color-neutral-100: #12151a;
+  --color-neutral-200: #1a1e24;
   --color-neutral-300: #2c313a;
-  --color-neutral-400: #5f6873;
+  --color-neutral-400: #8b95a3;
   --color-neutral-500: #9aa3ae;
   --color-neutral-600: #c5cbd3;
   --color-neutral-700: #dce1e7;
@@ -140,8 +145,8 @@
   --surface-strong: var(--sj-surface-2);
   --raise: var(--sj-surface-2);
   --on-accent: var(--sj-on-accent);
-  --glow-a: transparent;
-  --glow-b: transparent;
+  --glow-a: color-mix(in srgb, var(--sj-accent) 16%, transparent);
+  --glow-b: color-mix(in srgb, var(--sj-bloom) 18%, transparent);
   --wash-top: var(--sj-bg);
   --wash-mid: var(--sj-bg);
   --wash-bottom: var(--sj-bg);
@@ -179,8 +184,10 @@
   --sj-surface-2: #eef0f3;
   --sj-hairline: rgba(15, 18, 22, 0.1);
   --sj-text: #12151a;
-  --sj-muted: #5f6873;
-  --sj-subtle: #8b939d;
+  --sj-muted: #5c6570;
+  --sj-subtle: #5c6570;
+  --sj-placeholder: #5c6570;
+  --sj-input: #ffffff;
   --sj-on-accent: #0b0d10;
   --color-neutral-100: #f8f4f4;
   --color-neutral-200: #eae7e7;
@@ -214,6 +221,11 @@ body {
   line-height: var(--sj-body-lh);
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+::placeholder {
+  color: var(--sj-placeholder);
+  opacity: 1;
 }
 
 body {

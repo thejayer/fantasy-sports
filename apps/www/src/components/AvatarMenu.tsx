@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 
 import {
   IconLink,
-  IconSettings,
   IconSignIn,
   IconSignOut,
   IconUser,
@@ -17,7 +16,6 @@ import { SIGN_OUT_ALL_PATH, initialsOf, safeAvatar, type MeResponse, type MenuIt
 const ICONS: Record<MenuItem["id"], () => React.JSX.Element> = {
   profile: IconUser,
   "link-teams": IconLink,
-  settings: IconSettings,
 };
 
 function Avatar({ name, image, size }: { name: string | null; image: string | null; size: "sm" | "lg" }) {
@@ -35,11 +33,10 @@ function Avatar({ name, image, size }: { name: string | null; image: string | nu
 }
 
 /**
- * The account menu: Profile, Link teams, Settings, then Sign out. It sits in
- * the sidebar footer on every www page (the trigger is the profile row, in the
- * header on phones). A dropdown on desktop, a bottom sheet on phones. Escape or
- * an outside tap closes it and focus goes back to the trigger. Signed out, the
- * row is a plain "Sign in" link. The data comes from /api/me.
+ * Optional account menu (Profile, Link teams, Sign out). The shared sidebar
+ * footer now uses a direct Profile link + Sign out; this menu remains for
+ * pages that still mount it. Escape or an outside tap closes it. Signed out,
+ * the row is a plain "Sign in" link. The data comes from /api/me.
  */
 export function AvatarMenu({ initial = null }: { initial?: MeResponse | null }) {
   const [me, setMe] = useState<MeResponse | null>(initial);

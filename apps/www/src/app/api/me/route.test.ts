@@ -32,7 +32,7 @@ describe("GET /api/me", () => {
     const body = JSON.parse(text);
     expect(body.signedIn).toBe(true);
     expect(body.user).toEqual({ name: "Pat Jay", image: "https://img.example/p.png" });
-    expect(body.items.map((i: { label: string }) => i.label)).toEqual(["Profile", "Link teams", "Settings"]);
+    expect(body.items.map((i: { label: string }) => i.label)).toEqual(["Profile", "Link teams"]);
     expect(body.signOut).toBe("/api/signout-all");
   });
 

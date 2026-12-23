@@ -16,6 +16,8 @@ import {
   validateImageUrl,
 } from "@/lib/hub-members";
 import { updateHubMembers } from "@/lib/hub-members-store";
+import { isSameOriginRequest } from "@/lib/signout-chain";
+import { getHubSiteConfig } from "@/lib/site";
 import { getViewer } from "@/lib/viewer";
 import { requireSession, devBypassEnabled } from "@/lib/session";
 
@@ -30,7 +32,45 @@ type Body = {
 
 class ProfileAccessDeniedError extends Error {}
 
+function parseProfileBody(raw: unknown): Body | null {
+  if (raw == null || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const rec = raw as Record<string, unknown>;
+  const body: Body = {};
+  for (const key of ["display_name", "bio", "avatar_url"] as const) {
+    if (!(key in rec)) continue;
+    if (typeof rec[key] !== "string") return null;
+    body[key] = rec[key];
+  }
+  return body;
+}
+
+function contentTypeIsJson(contentType: string | null): boolean {
+  if (!contentType) return false;
+  const type = contentType.split(";")[0]?.trim().toLowerCase();
+  return type === "application/json";
+}
+
+function profileOriginAllowed(request: Request): boolean {
+  const { siteUrl, communitySiteUrl } = getHubSiteConfig();
+  // Browser calls on the hub, plus the www GCS proxy which forwards the
+  // community Origin (Vercel → hub is a new server fetch).
+  return (
+    isSameOriginRequest(request, siteUrl) ||
+    isSameOriginRequest(request, communitySiteUrl)
+  );
+}
+
 export async function PATCH(request: Request) {
+  if (!profileOriginAllowed(request)) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+  if (!contentTypeIsJson(request.headers.get("content-type"))) {
+    return NextResponse.json(
+      { error: "unsupported media type" },
+      { status: 415 },
+    );
+  }
+
   await requireSession();
   const viewer = await getViewer();
   if (!viewer.email) {
@@ -43,10 +83,14 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "sign in required" }, { status: 403 });
   }
 
-  let body: Body;
+  let raw: unknown;
   try {
-    body = (await request.json()) as Body;
+    raw = await request.json();
   } catch {
+    return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
+  }
+  const body = parseProfileBody(raw);
+  if (!body) {
     return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
   }
 

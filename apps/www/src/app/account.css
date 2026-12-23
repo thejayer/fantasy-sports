@@ -23,9 +23,13 @@
 .acct-btn:hover:not(:disabled) {
   background: color-mix(in srgb, var(--sj-surface-2) 70%, var(--sj-text) 8%);
 }
-.acct-btn:disabled {
-  opacity: 0.55;
-  cursor: default;
+.acct-btn:disabled,
+.acct-btn-primary:disabled {
+  opacity: 1;
+  background: var(--sj-surface-2);
+  color: var(--sj-muted);
+  border-color: var(--sj-hairline);
+  cursor: not-allowed;
 }
 .acct-btn:focus-visible,
 .acct-menu-row:focus-visible,
@@ -291,9 +295,10 @@
 
 /* ---- Pages ---- */
 .acct-page {
-  width: min(960px, 100%);
-  margin: 0 auto;
-  padding: var(--sj-space-8) var(--sj-gutter) var(--sj-space-16);
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: var(--sj-space-8) 0 var(--sj-space-16);
 }
 .acct-page-head h1 {
   margin: 0 0 var(--sj-space-6);
@@ -606,5 +611,83 @@
   }
   .acct-team-row {
     flex-wrap: wrap;
+  }
+}
+
+.profile-username-form {
+  display: grid;
+  gap: var(--sj-space-2);
+  margin-bottom: var(--sj-space-6);
+  max-width: 42rem;
+}
+.profile-username-form label {
+  display: grid;
+  gap: var(--sj-space-1);
+}
+.profile-field-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sj-muted);
+}
+.acct-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sj-space-2);
+}
+.acct-subhead {
+  margin: 0 0 var(--sj-space-1);
+  font: 600 15px/1.3 var(--sj-font);
+}
+.appearance-settings {
+  display: grid;
+  gap: var(--sj-space-6);
+  max-width: 36rem;
+}
+.theme-chooser {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sj-space-2);
+  margin-top: var(--sj-space-2);
+}
+.theme-choice {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--sj-space-3);
+  border: 1px solid var(--sj-hairline);
+  border-radius: var(--sj-radius-control);
+  background: var(--sj-surface-1);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.theme-choice.is-active {
+  box-shadow: inset 0 0 0 2px var(--sj-accent);
+}
+.theme-choice-label {
+  font-weight: 700;
+  font-size: 14px;
+}
+.theme-choice-hint {
+  font-size: 12px;
+  color: var(--sj-muted);
+}
+.acct-franchises {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sj-space-2);
+}
+.acct-franchises a {
+  color: var(--sj-text);
+  font-weight: 600;
+}
+@media (max-width: 520px) {
+  .theme-chooser {
+    grid-template-columns: 1fr;
   }
 }

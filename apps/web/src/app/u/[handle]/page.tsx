@@ -31,6 +31,7 @@ import {
 } from "@/lib/member-profile";
 import { getViewer } from "@/lib/viewer";
 import { requireSession, devBypassEnabled } from "@/lib/session";
+import { getHubSiteConfig } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +66,7 @@ export default async function MemberProfilePage({ params }: Props) {
   const displayName = resolveMemberDisplayName(member, handle);
   const bio = member.bio?.trim() || null;
   const viewer = await getViewer();
+  const { communitySiteUrl } = getHubSiteConfig();
   const isSelf =
     viewer.email != null &&
     viewer.email.toLowerCase() === member.email.toLowerCase();
@@ -136,7 +138,10 @@ export default async function MemberProfilePage({ params }: Props) {
         </div>
         <div className="cta-row">
           {isSelf ? (
-            <Link className="button secondary" href="/settings">
+            <Link
+              className="button secondary"
+              href={`${communitySiteUrl}/profile`}
+            >
               Edit profile
             </Link>
           ) : null}

@@ -4,9 +4,6 @@ import { useSyncExternalStore } from "react";
 
 const ACCENTS = [
   { name: "Signal Red", hex: "#ec3013" },
-  { name: "Ink", hex: "#201e1d" },
-  { name: "Pine", hex: "#1f4d3a" },
-  { name: "Cobalt", hex: "#2b4a8b" },
 ] as const;
 
 const STORAGE_KEY = "sj-accent";
@@ -33,7 +30,7 @@ function readSharedCookie(key: string): string | null {
 }
 
 function isAccent(value: string | null): value is string {
-  return Boolean(value && /^#[0-9a-fA-F]{6}$/.test(value));
+  return value === DEFAULT;
 }
 
 function readAccent(): string {
@@ -59,7 +56,7 @@ function applyAccent(hex: string) {
   document.documentElement.style.setProperty("--color-accent", hex);
 }
 
-export const ACCENT_INIT_SCRIPT = `try{var m=document.cookie.match(/(?:^|; )sj-accent=([^;]*)/);var a=m?decodeURIComponent(m[1]):localStorage.getItem(${JSON.stringify(STORAGE_KEY)});if(a&&/^#[0-9a-fA-F]{6}$/.test(a)){document.documentElement.style.setProperty("--color-accent",a)}}catch(e){}`;
+export const ACCENT_INIT_SCRIPT = `try{var m=document.cookie.match(/(?:^|; )sj-accent=([^;]*)/);var a=m?decodeURIComponent(m[1]):localStorage.getItem(${JSON.stringify(STORAGE_KEY)});if(a==="#ec3013"){document.documentElement.style.setProperty("--color-accent",a)}else{document.documentElement.style.setProperty("--color-accent","#ec3013")}}catch(e){}`;
 
 export function AccentPicker({
   layout = "compact",

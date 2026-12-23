@@ -34,17 +34,16 @@ test.describe("fitness smoke", () => {
       page.getByRole("heading", { name: "Fitness", exact: true }),
     ).toBeVisible();
 
-    const appNav = page.getByRole("navigation", { name: "App sections" });
+    const appNav = page.getByRole("navigation", { name: "Fitness" });
     await expect(appNav.getByRole("button", { name: "Dashboard" })).toBeVisible();
     await expect(appNav.getByRole("button", { name: "Log", exact: true })).toBeVisible();
     await expect(appNav.getByRole("button", { name: "Planner" })).toBeVisible();
     await expect(appNav.getByRole("button", { name: "Progress" })).toBeVisible();
-    await expect(appNav.getByRole("button", { name: "More" })).toBeVisible();
-    await expect(page.locator("#navMore")).toBeHidden();
-    await expect(page.locator("#navMoreToggle")).toHaveAttribute("aria-expanded", "false");
     for (const room of ["Calendar", "Goals", "Profile", "Sports", "Golf GPS", "Library", "Programs", "Compare"]) {
-      await expect(appNav.getByRole("button", { name: room })).toBeHidden();
+      await expect(appNav.getByRole("button", { name: room })).toBeVisible();
     }
+    await expect(page.locator(".app-shell > .sidebar")).toBeHidden();
+    await expect(page.locator("#navMore")).toBeHidden();
     await expect(page.getByRole("heading", { name: "Hybrid training cockpit" })).toHaveCount(0);
 
     const viewport = page.viewportSize();
@@ -60,41 +59,34 @@ test.describe("fitness smoke", () => {
     expect(checkinBox.y).toBeGreaterThan(viewport.height);
   });
 
-  test("1024px first viewport is one primary row with More closed", async ({ page }) => {
+  test("1024px uses the shared sidebar, not the legacy in-page nav", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/");
     await expect(page.locator("body[data-fitness-ready='1']")).toBeVisible({
       timeout: 15_000,
     });
-    const appNav = page.getByRole("navigation", { name: "App sections" });
-    const more = page.locator("#navMore");
-    await expect(more).toBeHidden();
-    await expect(more).not.toHaveClass(/is-open/);
-    expect(await more.evaluate((el) => getComputedStyle(el).display)).toBe("none");
-    for (const room of ["Golf GPS", "Library", "Compare", "Calendar", "Sports"]) {
-      await expect(appNav.getByRole("button", { name: room })).toBeHidden();
-    }
-    const labels = ["Dashboard", "Log", "Planner", "Progress", "More"] as const;
-    const boxes = [];
-    for (const label of labels) {
-      const name = label === "Log" ? { name: "Log", exact: true } : { name: label };
-      const box = await appNav.getByRole("button", name).boundingBox();
-      expect(box, `${label} should be on the first viewport`).toBeTruthy();
-      boxes.push(box);
-    }
-    const tops = boxes.map((box) => box!.y);
-    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(8);
-    expect(boxes).toHaveLength(5);
+    const appNav = page.getByRole("navigation", { name: "Fitness" });
+    await expect(page.locator(".app-shell > .sidebar")).toBeHidden();
+    await expect(page.locator("#navMore")).toBeHidden();
+    const dash = await appNav.getByRole("button", { name: "Dashboard" }).boundingBox();
+    const log = await appNav
+      .getByRole("button", { name: "Log", exact: true })
+      .boundingBox();
+    expect(dash, "Dashboard should be in the sidebar").toBeTruthy();
+    expect(log, "Log should be in the sidebar").toBeTruthy();
+    expect(dash!.x).toBeLessThan(240);
+    expect(Math.abs(dash!.x - log!.x)).toBeLessThan(8);
+    expect(log!.y).toBeGreaterThan(dash!.y);
+    await expect(appNav.getByRole("button", { name: "Sports" })).toBeVisible();
+    await expect(appNav.getByRole("button", { name: "Compare" })).toBeVisible();
   });
 
-  test("More reveals secondary rooms without deleting them", async ({ page }) => {
+  test("sidebar rooms switch views without the legacy More toggle", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("body[data-fitness-ready='1']")).toBeVisible({
       timeout: 15_000,
     });
-    const appNav = page.getByRole("navigation", { name: "App sections" });
-    await page.locator("#navMoreToggle").click();
-    await expect(page.locator("#navMore")).toBeVisible();
+    const appNav = page.getByRole("navigation", { name: "Fitness" });
     await expect(appNav.getByRole("button", { name: "Sports" })).toBeVisible();
     await expect(appNav.getByRole("button", { name: "Golf GPS" })).toBeVisible();
     await expect(appNav.getByRole("button", { name: "Library" })).toBeVisible();
@@ -123,7 +115,7 @@ test.describe("fitness smoke", () => {
       timeout: 15_000,
     });
     await page
-      .getByRole("navigation", { name: "App sections" })
+      .getByRole("navigation", { name: "Fitness" })
       .getByRole("button", { name: "Progress" })
       .click();
     const progress = page.locator("#progress");

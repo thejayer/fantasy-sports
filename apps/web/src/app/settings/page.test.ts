@@ -15,20 +15,17 @@ describe("profile settings route (appearance home)", () => {
   it("header name links to the www profile page and no longer hosts appearance pickers", () => {
     expect(layout).toMatch(/href=\{`\$\{communityUrl\}\/profile`\}/);
     expect(layout).not.toMatch(/href="\/settings"/);
-    expect(layout).toMatch(/className="nav-user"/);
+    expect(layout).toMatch(/className="sj-side-item sj-side-profile"/);
     expect(layout).not.toMatch(/<AccentPicker/);
     expect(layout).not.toMatch(/<ThemeToggle/);
     expect(layout).toMatch(/THEME_INIT_SCRIPT/);
     expect(layout).toMatch(/ACCENT_INIT_SCRIPT/);
   });
 
-  it("settings page hosts AppearanceSettings, username, and bio forms", () => {
-    expect(settings).toMatch(/AppearanceSettings/);
-    expect(settings).toMatch(/ProfileUsernameForm/);
-    expect(settings).toMatch(/ProfileBioForm/);
-    expect(settings).toMatch(/MemberAvatar/);
-    expect(settings).toMatch(/\/u\/\$\{viewer\.handle\}/);
-    expect(settings).toMatch(/title: "Profile"/);
+  it("settings page redirects to the www profile page", () => {
+    expect(settings).toMatch(/redirect\(`\$\{communitySiteUrl\}\/profile`\)/);
+    expect(settings).not.toMatch(/AppearanceSettings/);
+    expect(settings).not.toMatch(/ProfileUsernameForm/);
   });
 
   it("header profile link includes MemberAvatar", () => {

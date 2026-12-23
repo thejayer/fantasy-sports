@@ -21,13 +21,13 @@
 }
 
 :root {
-  color-scheme: light;
-  --color-bg: #f3f2f2;
-  --color-surface: #eae9e9;
-  --color-text: #201e1d;
+  color-scheme: dark;
+  --color-bg: #07080b;
+  --color-surface: #0b0d10;
+  --color-text: #f5f6f8;
   --color-accent: #ec3013;
   --color-accent-2: #e15b47;
-  --color-divider: color-mix(in srgb, #201e1d 40%, transparent);
+  --color-divider: rgba(255, 255, 255, 0.08);
   --color-neutral-100: #f8f4f4;
   --color-neutral-200: #eae7e7;
   --color-neutral-300: #d7d3d3;
@@ -3998,7 +3998,6 @@ body.dark .topbar {
 
 /* Shared sidebar shell (sj-ui) — fitness chrome matches hub/apex/vibe */
 .site-header .sj-brand {
-  display: block;
   font-weight: 700;
   font-size: 17px;
   letter-spacing: -0.02em;
@@ -4064,6 +4063,26 @@ body.dark .topbar {
   outline-offset: 2px;
 }
 
+
+/* Shared sj-ui sidebar owns section nav — hide the legacy in-page bar. */
+.app-shell > .sidebar {
+  display: none !important;
+}
+
+/* Don't inset the shared shell; the legacy .site-header width left ~11px
+   gutters that clipped the Apps switcher at 390px. */
+.site-header.sj-side {
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  border-bottom: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.app-shell .content {
+  width: 100%;
+}
 
 /* redesign-fidelity tabs — underline only, no boxed strip */
 .app-shell .sidebar,

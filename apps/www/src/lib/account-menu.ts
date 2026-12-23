@@ -11,7 +11,7 @@ export const SIGN_OUT_ALL_PATH = "/api/signout-all";
 export const PROFILE_PATH = "/profile";
 export const LINK_TEAMS_PATH = "/profile#linked-teams";
 
-export type MenuItemId = "profile" | "link-teams" | "settings";
+export type MenuItemId = "profile" | "link-teams";
 export type MenuItem = { id: MenuItemId; label: string; href: string };
 
 export type MenuUser = { name: string; image: string | null };
@@ -25,7 +25,7 @@ export type MeResponse = {
   signOut: string;
 };
 
-/** Same order everywhere: Profile, Link teams, Settings. "Link teams" only exists while the casino does. */
+/** Same order everywhere: Profile, then Link teams while the casino is on. */
 export function accountMenuItems(config: {
   fantasyHubUrl: string;
   casinoEnabled: boolean;
@@ -34,7 +34,6 @@ export function accountMenuItems(config: {
   if (config.casinoEnabled) {
     items.push({ id: "link-teams", label: "Link teams", href: LINK_TEAMS_PATH });
   }
-  items.push({ id: "settings", label: "Settings", href: `${config.fantasyHubUrl}/settings` });
   return items;
 }
 
