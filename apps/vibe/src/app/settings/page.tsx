@@ -16,7 +16,7 @@ export default async function SettingsPage() {
   return (
     <Chrome current="settings">
       <main className="page">
-        <p className="kicker">Settings</p>
+        <p className="kicker">Vibe settings</p>
         <h1>Hooks and knobs</h1>
         <p className="lede">
           Each member links their own Health Auto Export token and GitHub.

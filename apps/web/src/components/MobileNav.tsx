@@ -9,11 +9,9 @@ import Link from "next/link";
  */
 export function MobileNav({
   showAdmin,
-  showProfile = false,
   communityUrl = "https://strictlyjayers.com",
 }: {
   showAdmin: boolean;
-  showProfile?: boolean;
   communityUrl?: string;
 }) {
   return (
@@ -25,11 +23,6 @@ export function MobileNav({
         Community
       </a>
       {showAdmin ? <Link href="/admin">Admin</Link> : null}
-      {showProfile ? (
-        <a href={`${communityUrl}/profile`} rel="noopener noreferrer">
-          Profile
-        </a>
-      ) : null}
     </nav>
   );
 }

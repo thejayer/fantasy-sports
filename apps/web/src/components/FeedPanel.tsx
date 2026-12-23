@@ -39,6 +39,7 @@ type FeedPanelProps = {
   canPost: boolean;
   canModerate: boolean;
   digestPeriod: number | null;
+  profileHref?: string;
 };
 
 function liveName(
@@ -143,6 +144,7 @@ export function FeedPanel({
   canPost,
   canModerate,
   digestPeriod,
+  profileHref = "https://strictlyjayers.com/profile",
 }: FeedPanelProps) {
   const searchParams = useSearchParams();
   const dir = parseFeedSortDir(searchParams.get("dir"));
@@ -473,7 +475,7 @@ export function FeedPanel({
       ) : (
         <p className="muted feed-gate">
           Link a franchise in /admin to post, react, or create polls. Set a
-          username under <Link href="/settings">Profile</Link>.
+          username under <a href={profileHref}>Profile</a>.
         </p>
       )}
 

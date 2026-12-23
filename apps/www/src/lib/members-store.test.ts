@@ -93,3 +93,24 @@ describe("readHubMembers", () => {
     expect(downloadGcsObject).toHaveBeenCalledWith("hub_members.json");
   });
 });
+
+describe("updateHubMembers", () => {
+  it("writes a mutated members file in fs mode", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "sj-members-write-"));
+    writeFileSync(
+      path.join(dir, "hub_members.json"),
+      JSON.stringify({ members: [{ email: "file@example.com", role: "member", teams: [] }] }),
+    );
+    process.env.SJ_HUB_DIR = dir;
+    const { updateHubMembers, readHubMembersFile } = await loadStore();
+    const written = await updateHubMembers((file) => ({
+      ...file,
+      members: file.members.map((m) =>
+        m.email === "file@example.com" ? { ...m, display_name: "Pat" } : m,
+      ),
+    }));
+    expect(written.members[0]?.display_name).toBe("Pat");
+    const reread = await readHubMembersFile();
+    expect(reread.members[0]?.display_name).toBe("Pat");
+  });
+});

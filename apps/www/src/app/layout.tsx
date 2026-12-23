@@ -2,8 +2,9 @@ import Link from "next/link";
 import { headers } from "next/headers";
 
 import { ACCENT_INIT_SCRIPT } from "@/components/AccentPicker";
-import { AvatarMenu } from "@/components/AvatarMenu";
+import { SignOutButton } from "@/components/SignOutButton";
 import { SHARED_THEME_INIT_SCRIPT } from "@/components/SideProfile";
+import { initialsOf, safeAvatar } from "@/lib/account-menu";
 import { portalCopy } from "@/lib/content";
 import { requireBetsActor } from "@/lib/session";
 import {
@@ -81,9 +82,7 @@ export default async function RootLayout({
   const authSurface =
     incoming.get(AUTH_SURFACE_HEADER) === "1" &&
     isAuthSurfacePath(incoming.get(PATHNAME_HEADER) ?? "");
-  if (!authSurface) {
-    await requireBetsActor();
-  }
+  const actor = authSurface ? null : await requireBetsActor();
 
   const {
     fantasyHubUrl,
@@ -93,6 +92,10 @@ export default async function RootLayout({
     discordInviteUrl,
     casinoEnabled,
   } = getSiteConfig();
+  const profileLabel = actor
+    ? actor.name?.trim() || actor.email.split("@")[0] || "Profile"
+    : "Profile";
+  const profileImage = actor ? safeAvatar(actor.image) : null;
 
   return (
     <html lang="en" className={archivo.variable}>
@@ -105,9 +108,15 @@ export default async function RootLayout({
           children
         ) : (
         <div className="shell">
+          <a className="skip-link" href="#content">
+            Skip to main content
+          </a>
           <header className="site-header sj-side">
             <Link href="/" className="brand-mark">
-              Strictly Jayers
+              <span className="sj-mark" aria-hidden="true">
+                SJ
+              </span>
+              <span className="sj-brand-wordmark">Strictly Jayers</span>
             </Link>
             <div className="sj-side-group sj-side-group-apps">
               <p className="sj-side-label">Apps</p>
@@ -123,14 +132,6 @@ export default async function RootLayout({
               items={[
                 { label: "Home", href: "/" },
                 { label: "Fantasy", href: fantasyHubUrl, external: true },
-                discordInviteUrl
-                  ? { label: "Discord", href: discordInviteUrl, external: true }
-                  : { label: "Discord", href: "/#destinations", external: true },
-              ]}
-            />
-            <SideNav
-              label="More"
-              items={[
                 { label: "Places", href: "/#destinations", external: true },
                 { label: "AI News", href: "/ai" },
                 { label: "People", href: "/people" },
@@ -139,13 +140,27 @@ export default async function RootLayout({
                 ...(casinoEnabled
                   ? [{ label: "Casino", href: "/casino", anchor: true }]
                   : []),
+                ...(discordInviteUrl
+                  ? [{ label: "Discord", href: discordInviteUrl, external: true }]
+                  : []),
               ]}
             />
             <div className="sj-side-foot">
-              <AvatarMenu />
+              <a className="sj-side-item sj-side-profile" href="/profile" title="Profile">
+                <span className="sj-side-avatar" aria-hidden>
+                  {profileImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={profileImage} alt="" width={24} height={24} referrerPolicy="no-referrer" />
+                  ) : (
+                    initialsOf(profileLabel) || "SJ"
+                  )}
+                </span>
+                <span className="sj-side-profile-label">{profileLabel}</span>
+              </a>
+              <SignOutButton className="sj-side-signout" />
             </div>
           </header>
-          {children}
+          <div id="content">{children}</div>
         </div>
         )}
       </body>

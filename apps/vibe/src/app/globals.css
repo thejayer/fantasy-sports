@@ -30,16 +30,16 @@
 }
 
 :root {
-  --color-bg: #f3f2f2;
-  --color-surface: #eae9e9;
-  --color-text: #201e1d;
+  --color-bg: #07080b;
+  --color-surface: #0b0d10;
+  --color-text: #f5f6f8;
   --color-accent: #ec3013;
-  --color-divider: color-mix(in srgb, #201e1d 40%, transparent);
-  --ink: #201e1d;
-  --paper: #f3f2f2;
-  --raise: #fff;
-  --good: #3d8f5a;
-  --radius: 0;
+  --color-divider: rgba(255, 255, 255, 0.08);
+  --ink: #f5f6f8;
+  --paper: #07080b;
+  --raise: #12151a;
+  --good: #22c55e;
+  --radius: 8px;
 }
 
 * {
@@ -255,11 +255,11 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 0.65rem;
-  border: 2px solid var(--ink);
-  border-radius: 0;
+  border: 1px solid var(--sj-hairline, var(--color-divider));
+  border-radius: var(--sj-radius-control, 8px);
   padding: 0.65rem 1rem;
-  background: #fff;
-  color: var(--ink);
+  background: var(--sj-surface-2, var(--raise));
+  color: var(--sj-text, var(--ink));
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
@@ -267,8 +267,8 @@ textarea {
 
 .btn-accent {
   background: var(--color-accent);
-  color: #fff;
-  border-color: var(--ink);
+  color: var(--sj-on-accent, #0b0d10);
+  border-color: transparent;
 }
 
 .btn-quiet {
@@ -296,11 +296,12 @@ textarea {
 .login-button:hover,
 .login-google-button:hover,
 .btn:hover {
-  background: color-mix(in srgb, var(--color-accent) 10%, #fff);
+  background: color-mix(in srgb, var(--sj-accent, var(--color-accent)) 12%, var(--sj-surface-2, var(--raise)));
 }
 
 .btn-accent:hover {
-  background: color-mix(in srgb, var(--color-accent) 86%, #000);
+  background: var(--sj-accent-hover, #ff3a1c);
+  color: var(--sj-on-accent, #0b0d10);
 }
 
 .login-google-mark {
@@ -594,11 +595,11 @@ textarea {
 }
 
 .empty {
-  border: 2px dashed var(--ink);
+  border: 2px dashed var(--sj-hairline, var(--ink));
   padding: 1.1rem;
   display: grid;
   gap: 0.55rem;
-  background: color-mix(in srgb, var(--color-accent) 6%, #fff);
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--sj-bg, var(--paper)));
 }
 
 .bottom-nav {
@@ -624,7 +625,7 @@ textarea {
   border: 1px solid var(--color-divider);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 959px) {
   .login-shell {
     grid-template-columns: 1fr;
   }
@@ -634,7 +635,7 @@ textarea {
   }
 }
 
-@media (min-width: 721px) {
+@media (min-width: 960px) {
   .bottom-nav {
     display: none;
   }

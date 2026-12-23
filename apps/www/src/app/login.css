@@ -5,17 +5,17 @@
 */
 
 .login-page {
-  --login-obsidian: #07080b;
-  --login-panel: #0b0d10;
-  --login-ink: #f5f6f8;
-  --login-muted: #9aa3ae;
-  --login-subtle: #5f6873;
-  --login-hairline: rgba(255, 255, 255, 0.08);
-  --login-accent: #ec3013;
-  --login-bloom: #991b1b;
+  --login-obsidian: var(--sj-bg);
+  --login-panel: var(--sj-surface-1);
+  --login-ink: var(--sj-text);
+  --login-muted: var(--sj-muted);
+  --login-subtle: var(--sj-subtle);
+  --login-hairline: var(--sj-hairline);
+  --login-accent: var(--sj-accent);
+  --login-bloom: var(--sj-bloom);
   --login-google: #ffffff;
   --login-google-ink: #111317;
-  --login-control: 8px;
+  --login-control: var(--sj-radius-control);
   min-height: 100dvh;
   display: block;
   margin: 0;
@@ -411,12 +411,12 @@
 .login-page .login-request-submit {
   border: 1px solid transparent;
   background: var(--login-accent);
-  color: #fff;
+  color: var(--sj-on-accent);
 }
 
 .login-page .login-request-submit:hover {
-  background: #ff3a1c;
-  color: #fff;
+  background: var(--sj-accent-hover, #ff3a1c);
+  color: var(--sj-on-accent);
 }
 
 .login-page .login-request-submit:focus-visible {
@@ -458,7 +458,7 @@
   padding: 0.6rem 0.75rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--login-control);
-  background: #101318;
+  background: var(--sj-input, #101318);
   color: var(--login-ink);
   font: inherit;
   font-size: 15px;
@@ -473,7 +473,7 @@
 
 .login-page .login-request-field input::placeholder,
 .login-page .login-request-field textarea::placeholder {
-  color: #6b7380;
+  color: var(--sj-placeholder, var(--login-subtle));
 }
 
 .login-page .login-request-field input:focus-visible,

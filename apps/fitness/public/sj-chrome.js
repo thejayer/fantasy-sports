@@ -2,9 +2,6 @@
 (function () {
   const ACCENTS = [
     { name: "Signal Red", hex: "#ec3013" },
-    { name: "Ink", hex: "#201e1d" },
-    { name: "Pine", hex: "#1f4d3a" },
-    { name: "Cobalt", hex: "#2b4a8b" },
   ];
   const STORAGE_KEY = "sj-accent";
 
@@ -35,12 +32,12 @@
 
   function readAccent() {
     try {
-      // Shared cookie from the hub's Profile & settings page wins.
+      // Shared cookie from www /profile wins — red only.
       const m = document.cookie.match(/(?:^|; )sj-accent=([^;]*)/);
       const shared = m ? decodeURIComponent(m[1]) : null;
-      if (shared && /^#[0-9a-fA-F]{6}$/.test(shared)) return shared;
+      if (shared === ACCENTS[0].hex) return shared;
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && /^#[0-9a-fA-F]{6}$/.test(saved)) return saved;
+      if (saved === ACCENTS[0].hex) return saved;
     } catch {
       /* ignore */
     }

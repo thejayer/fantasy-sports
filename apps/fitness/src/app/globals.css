@@ -25,13 +25,13 @@
 }
 
 :root {
-  --color-bg: #f3f2f2;
-  --color-surface: #eae9e9;
-  --color-text: #201e1d;
+  --color-bg: #07080b;
+  --color-surface: #0b0d10;
+  --color-text: #f5f6f8;
   --color-accent: #ec3013;
-  --color-divider: color-mix(in srgb, #201e1d 40%, transparent);
-  --ink: #201e1d;
-  --paper: #f3f2f2;
+  --color-divider: rgba(255, 255, 255, 0.08);
+  --ink: #f5f6f8;
+  --paper: #07080b;
 }
 
 html,

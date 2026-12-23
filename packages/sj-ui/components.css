@@ -3,6 +3,84 @@
   No new behavior — hairlines, one surface level, sports-product density.
 */
 
+/* Skip link — visually hidden until focused, matching fitness app.html. */
+.skip-link {
+  position: absolute;
+  left: var(--sj-space-3);
+  top: var(--sj-space-3);
+  z-index: 2000;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  background: var(--sj-accent);
+  color: var(--sj-on-accent);
+  font: 600 14px/1 var(--sj-font);
+  text-decoration: none;
+  border-radius: var(--sj-radius-control);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  width: auto;
+  height: auto;
+  margin: 0;
+  clip: auto;
+  overflow: visible;
+  padding: 10px 14px;
+  outline: 2px solid var(--sj-text);
+  outline-offset: 2px;
+}
+
+/*
+  Restrained obsidian atmosphere (from /login): a faint red bloom + grid
+  behind shell content. Pointer-events none, low opacity — never dims text.
+*/
+body:has(> .shell):not(:has(.login-page)) {
+  background-color: var(--sj-bg);
+  background-image:
+    radial-gradient(
+      ellipse 70% 48% at 8% 0%,
+      color-mix(in srgb, var(--sj-accent) 14%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 50% 40% at 100% 100%,
+      color-mix(in srgb, var(--sj-bloom) 16%, transparent),
+      transparent 62%
+    );
+  background-attachment: fixed;
+}
+
+body:has(> .shell):not(:has(.login-page))::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: radial-gradient(ellipse 80% 70% at 20% 0%, #000 0%, transparent 72%);
+  opacity: 0.35;
+}
+
+body:has(> .shell):not(:has(.login-page)) > .shell,
+body:has(> .shell):not(:has(.login-page)) > .sj-app,
+body:has(> .shell):not(:has(.login-page)) > .atmosphere {
+  position: relative;
+  z-index: 1;
+}
+
+.atmosphere {
+  display: none;
+}
+
 .sj-section {
   display: grid;
   gap: var(--sj-space-4);
@@ -259,10 +337,6 @@
     display: grid;
     grid-template-columns: var(--sj-sidebar) minmax(0, 1fr);
     align-items: start;
-  }
-
-  body:has(> .shell):not(:has(.login-page)) > .atmosphere {
-    display: none;
   }
 
   body:has(> .shell):not(:has(.login-page)) > .shell,
@@ -696,6 +770,14 @@ td,
   box-shadow: none;
 }
 
+.sport-pill {
+  background: var(--sj-surface-2);
+  color: var(--sj-text);
+  box-shadow: inset 0 0 0 1px var(--sj-hairline);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
 .button,
 .btn,
 .cta,
@@ -717,14 +799,38 @@ td,
   color: var(--sj-on-accent);
 }
 
+.button:hover,
+.btn-primary:hover,
+.cta-primary:hover,
+.btn-accent:hover,
+.primary-button:hover {
+  background: var(--sj-accent-hover, var(--color-accent));
+  color: var(--sj-on-accent);
+}
+
 .button.secondary,
 .btn-secondary,
 .cta-secondary,
-.cta-ghost {
+.cta-ghost,
+.btn:not(.btn-accent):not(.btn-primary):not(.btn-quiet) {
   background: var(--sj-surface-2);
   color: var(--sj-text);
   box-shadow: none;
-  border: 0;
+  border: 1px solid var(--sj-hairline);
+}
+
+.button:disabled,
+.btn:disabled,
+.primary-button:disabled,
+.btn-accent:disabled {
+  opacity: 0.5;
+  color: var(--sj-on-accent);
+  cursor: not-allowed;
+}
+
+.button.secondary:disabled,
+.btn:not(.btn-accent):not(.btn-primary):disabled {
+  color: var(--sj-muted);
 }
 
 input,
@@ -736,7 +842,7 @@ textarea,
   border-radius: var(--sj-radius-control);
   border: 1px solid var(--sj-hairline);
   box-shadow: none;
-  background: var(--sj-surface-1);
+  background: var(--sj-input, var(--sj-surface-1));
   color: var(--sj-text);
 }
 
@@ -1004,17 +1110,44 @@ textarea,
    Shared sidebar (sj-side) — one contract for hub, apex, fitness, vibe.
    Markup:
      <header class="site-header sj-side">
-       <a class="brand-mark">Strictly Jayers</a>
+       <a class="brand-mark"><span class="sj-mark">SJ</span> Strictly Jayers</a>
        <div class="sj-side-group"><p class="sj-side-label">Apps</p>
          <nav class="sj-app-switcher">…</nav></div>
        <div class="sj-side-group"><p class="sj-side-label">Fantasy</p>
          <nav class="sj-side-nav"><a class="sj-side-item" aria-current="page">…</a></nav></div>
-       <div class="sj-side-foot">profile row (→ hub /settings) · sign out</div>
+       <div class="sj-side-foot">avatar · Profile (www /profile) · sign out</div>
      </header>
    ========================================================================== */
 .sj-side {
   --sj-side-row: 36px;
   font-family: var(--sj-font);
+}
+
+.sj-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--sj-accent);
+  color: var(--sj-on-accent);
+  font-family: var(--sj-font);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: -0.07em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.sj-side > .brand-mark,
+.sj-side > .brand,
+.sj-side > .sj-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sj-text);
+  text-decoration: none;
 }
 
 .sj-side .sj-side-label {
@@ -1081,9 +1214,25 @@ textarea,
 .sj-side .sj-side-item[aria-current="page"],
 .sj-side .sj-side-nav > a[aria-current="page"],
 .sj-side .sj-side-nav > button[aria-current="page"],
-.sj-side .sj-side-item.is-active {
+.sj-side .sj-side-nav > button[aria-current="true"],
+.sj-side .sj-side-item.is-active,
+.sj-side .sj-side-nav > button.active {
   color: var(--sj-text);
-  background: var(--sj-surface-2);
+  background: color-mix(in srgb, var(--sj-accent) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--sj-accent);
+}
+
+.sj-side a:focus-visible,
+.sj-side button:focus-visible,
+.sj-side .sj-side-item:focus-visible,
+.sj-side .sj-side-signout:focus-visible,
+.sj-side .sj-app-switcher a:focus-visible,
+.sj-side .sj-app-switcher span:focus-visible,
+.mobile-nav a:focus-visible,
+.bottom-nav a:focus-visible,
+.bottom-nav button:focus-visible {
+  outline: 2px solid var(--sj-accent);
+  outline-offset: 2px;
 }
 
 .sj-side form {
@@ -1104,6 +1253,8 @@ textarea,
 
 .sj-side .sj-app-switcher a,
 .sj-side .sj-app-switcher span {
+  display: flex;
+  align-items: center;
   justify-content: center;
   min-height: 28px;
   padding: 0 4px;
@@ -1122,16 +1273,21 @@ textarea,
 .sj-side .sj-app-switcher [aria-current="page"],
 .sj-side .sj-app-switcher .is-current {
   color: var(--sj-text);
-  background: var(--sj-surface-2);
-  box-shadow: inset 0 0 0 1px var(--sj-hairline);
+  background: color-mix(in srgb, var(--sj-accent) 16%, var(--sj-surface-1));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sj-accent) 45%, transparent);
 }
 
-/* Footer: profile, theme, sign out */
+/* Footer: avatar + Profile (www /profile) + sign out */
 .sj-side .sj-side-foot {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+.sj-side .sj-side-foot .sj-side-item,
+.sj-side .sj-side-foot > a {
+  opacity: 1;
 }
 
 .sj-side .sj-side-foot .sj-side-item img,
@@ -1174,6 +1330,15 @@ textarea,
   color: inherit;
 }
 
+/* Horizontal scroll cue (tables, mobile nav strips). */
+.sj-scroll-x {
+  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+}
+
 /* Desktop: fixed sidebar column */
 @media (min-width: 960px) {
   body:has(> .shell):not(:has(.login-page)) > .shell > .site-header.sj-side,
@@ -1200,14 +1365,20 @@ textarea,
   .sj-side .sj-side-mobile-only {
     display: none !important;
   }
+
+  .mobile-nav,
+  .bottom-nav {
+    display: none !important;
+  }
 }
 
-/* Mobile: brand + segmented switcher, then a single scrollable row */
+/* Mobile / tablet (<=959px): brand + switcher + avatar, then one nav strip.
+   Bottom bars (hub / vibe) also show here so 721–959px is not a dead zone. */
 @media (max-width: 959px) {
   .site-header.sj-side,
   .topbar.sj-side {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--sj-space-2) var(--sj-space-3);
     padding: var(--sj-space-3) 0;
@@ -1218,9 +1389,18 @@ textarea,
   .sj-side > .brand-mark,
   .sj-side > .brand,
   .sj-side > .sj-brand {
+    grid-column: 1;
+    grid-row: 1;
     font-size: 16px;
     line-height: 24px;
     white-space: nowrap;
+    min-width: 0;
+  }
+
+  @media (max-width: 480px) {
+    .sj-brand-wordmark {
+      display: none;
+    }
   }
 
   .sj-side .sj-side-label {
@@ -1228,12 +1408,18 @@ textarea,
   }
 
   .sj-side .sj-side-group-apps {
-    grid-column: 1 / -1;
-    grid-row: 2;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
   }
 
   .sj-side .sj-side-group:not(.sj-side-group-apps) {
     grid-column: 1 / -1;
+  }
+
+  .sj-side .sj-app-switcher a,
+  .sj-side .sj-app-switcher span {
+    min-height: 44px;
   }
 
   .sj-side .sj-side-nav {
@@ -1241,17 +1427,29 @@ textarea,
     overflow-x: auto;
     scrollbar-width: none;
     gap: 2px;
+    padding-right: 12px;
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  .sj-side .sj-side-nav::-webkit-scrollbar {
+    display: none;
   }
 
   .sj-side .sj-side-nav > *,
   .sj-side .sj-side-item {
     flex: none;
-    height: 32px;
-    min-height: 32px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .sj-side .sj-side-nav > *[aria-current="page"],
+  .sj-side .sj-side-nav > *.is-active,
+  .sj-side .sj-side-nav > *.active {
+    box-shadow: inset 0 -3px 0 var(--sj-accent);
   }
 
   .sj-side .sj-side-foot {
-    grid-column: 2;
+    grid-column: 3;
     grid-row: 1;
     flex-direction: row;
     align-items: center;
@@ -1265,13 +1463,68 @@ textarea,
   .sj-side .sj-side-foot .sj-side-item,
   .sj-side .sj-side-foot > a,
   .sj-side .sj-side-signout {
-    height: 32px;
-    min-height: 32px;
+    height: 44px;
+    min-height: 44px;
     padding: 0 6px;
   }
 
   .sj-side .sj-side-desktop-only {
     display: none !important;
+  }
+
+  .mobile-nav,
+  .bottom-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    display: flex;
+    justify-content: stretch;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    padding: 0.25rem 0.35rem;
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--sj-surface-1) 94%, transparent);
+    border-top: 1px solid var(--sj-hairline);
+    box-shadow: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%);
+  }
+
+  .mobile-nav a,
+  .bottom-nav a,
+  .bottom-nav button {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.4rem 0.3rem;
+    border: 0;
+    border-radius: var(--sj-radius-control);
+    background: transparent;
+    color: var(--sj-muted);
+    font: 600 12px/16px var(--sj-font);
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-nav a[aria-current="page"],
+  .bottom-nav a[aria-current="page"],
+  .bottom-nav button[aria-current="page"],
+  .bottom-nav button.active {
+    color: var(--sj-text);
+    background: color-mix(in srgb, var(--sj-accent) 16%, transparent);
+  }
+
+  body:has(.mobile-nav),
+  body:has(.bottom-nav) {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 }
 

@@ -28,6 +28,7 @@ import {
 } from "@/lib/hub-members";
 import { readHubMembers } from "@/lib/hub-members-store";
 import { devBypassEnabled } from "@/lib/session";
+import { getHubSiteConfig } from "@/lib/site";
 
 function toEventFilter(view: ActivityView): FeedEventFilter {
   if (view === "trades") return "trades";
@@ -86,6 +87,7 @@ export async function ActivityPanel({
   const nameByEmail = memberDisplayNameMap(members);
   const imageByEmail = memberImageMap(members);
   const handleByEmail = memberHandleMap(members);
+  const { communitySiteUrl } = getHubSiteConfig();
 
   return (
     <Suspense fallback={<p className="muted">Loading feed…</p>}>
@@ -102,6 +104,7 @@ export async function ActivityPanel({
         canPost={canPost}
         canModerate={isAdmin}
         digestPeriod={digestPeriod}
+        profileHref={`${communitySiteUrl}/profile`}
       />
     </Suspense>
   );

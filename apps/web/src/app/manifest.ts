@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Fantasy leagues and member hub for Strictly Jayers.",
     start_url: "/",
     display: "standalone",
-    background_color: "#e7efe4",
-    theme_color: "#1f4d3a",
+    background_color: "#07080b",
+    theme_color: "#ec3013",
     lang: "en",
   };
 }

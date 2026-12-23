@@ -90,14 +90,14 @@ export default async function RootLayout({
     }
   }
 
-  // Viewer = hub_members display_name / avatar override (what Profile &
+  // Viewer = hub_members display_name / avatar override (what www /profile
   // settings saves), falling back to the Google session.
   const viewer = await getViewer().catch(() => null);
-  const profileLabel = viewer?.email
-    ? viewer.name || viewer.email
-    : session?.user
-      ? (session.user.name ?? session.user.email ?? "Profile")
-      : bypass
+  const rawLabel = viewer?.name || session?.user?.name || (bypass ? "Profile" : null);
+  const profileLabel =
+    rawLabel && !String(rawLabel).includes("@")
+      ? rawLabel
+      : session?.user || bypass
         ? "Profile"
         : null;
   const profileImage =
@@ -115,9 +115,15 @@ export default async function RootLayout({
       <body className={archivo.className}>
         <div className="atmosphere" aria-hidden />
         <div className="shell">
+          <a className="skip-link" href="#content">
+            Skip to main content
+          </a>
           <header className="site-header sj-side">
             <Link href="/" className="brand-mark">
-              Strictly Jayers
+              <span className="sj-mark" aria-hidden="true">
+                SJ
+              </span>
+              <span className="sj-brand-wordmark">Strictly Jayers</span>
             </Link>
             <div className="sj-side-group sj-side-group-apps">
               <p className="sj-side-label">Apps</p>
@@ -144,7 +150,7 @@ export default async function RootLayout({
               {profileLabel ? (
                 <Link
                   href={`${communityUrl}/profile`}
-                  className="nav-user"
+                  className="sj-side-item sj-side-profile"
                   title="Profile"
                 >
                   <MemberAvatar
@@ -155,7 +161,7 @@ export default async function RootLayout({
                   <span className="sj-side-profile-label">{profileLabel}</span>
                 </Link>
               ) : null}
-              {session?.user ? (
+              {session?.user || bypass ? (
                 <SignOutButton
                   action="/api/auth/signout-all"
                   className="sj-side-signout"
@@ -163,11 +169,10 @@ export default async function RootLayout({
               ) : null}
             </div>
           </header>
-          {children}
+          <div id="content">{children}</div>
         </div>
         <MobileNav
           showAdmin={showAdmin}
-          showProfile={Boolean(profileLabel)}
           communityUrl={communityUrl}
         />
       </body>

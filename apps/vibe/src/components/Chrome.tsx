@@ -17,9 +17,15 @@ export async function Chrome({ current, children }: Props) {
     getVibeSiteConfig();
   return (
     <div className="shell">
+      <a className="skip-link" href="#content">
+        Skip to main content
+      </a>
       <header className="topbar sj-side">
         <Link className="brand brand-mark" href="/">
-          Strictly Jayers
+          <span className="sj-mark" aria-hidden="true">
+            SJ
+          </span>
+          <span className="sj-brand-wordmark">Strictly Jayers</span>
         </Link>
         <div className="sj-side-group sj-side-group-apps">
           <p className="sj-side-label">Apps</p>
@@ -53,7 +59,7 @@ export async function Chrome({ current, children }: Props) {
               href="/settings"
               aria-current={current === "settings" ? "page" : undefined}
             >
-              Settings
+              Vibe settings
             </Link>
           </nav>
         </div>
@@ -68,7 +74,7 @@ export async function Chrome({ current, children }: Props) {
           />
         </div>
       </header>
-      <div>{children}</div>
+      <div id="content">{children}</div>
       <nav className="bottom-nav" aria-label="App sections">
         <Link href="/" aria-current={current === "home" ? "page" : undefined}>
           Home
@@ -83,15 +89,9 @@ export async function Chrome({ current, children }: Props) {
           href="/settings"
           aria-current={current === "settings" ? "page" : undefined}
         >
-          Settings
+          Vibe settings
         </Link>
       </nav>
-      <footer className="login-foot">
-        <a href={communitySiteUrl}>Portal</a>
-        <a href={fantasyHubUrl}>Fantasy</a>
-        <a href={fitnessUrl}>Fitness</a>
-        <span aria-current="page">Vibe</span>
-      </footer>
     </div>
   );
 }

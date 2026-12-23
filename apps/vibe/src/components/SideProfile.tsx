@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 
 type SessionUser = { name?: string | null; email?: string | null; image?: string | null };
 
-/** Theme before paint, shared with the hub's Profile & settings page (cookie on *.strictlyjayers.com). */
-export const SHARED_THEME_INIT_SCRIPT = `try{var m=document.cookie.match(/(?:^|; )sj-theme=([^;]*)/);var t=m&&decodeURIComponent(m[1]);if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t)}var c=document.cookie.match(/(?:^|; )sj-accent=([^;]*)/);var a=c&&decodeURIComponent(c[1]);if(a&&/^#[0-9a-fA-F]{6}$/.test(a)){document.documentElement.style.setProperty("--color-accent",a)}}catch(e){}`;
+/** Theme before paint, shared with www /profile (cookie on *.strictlyjayers.com). */
+export const SHARED_THEME_INIT_SCRIPT = `try{var m=document.cookie.match(/(?:^|; )sj-theme=([^;]*)/);var t=m&&decodeURIComponent(m[1]);if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t)}document.documentElement.style.setProperty("--color-accent","#ec3013")}catch(e){}`;
 
 /**
  * Sidebar footer profile row (avatar + name). Every app links to the one
@@ -36,7 +36,7 @@ export function SideProfile({
     };
   }, [initialUser]);
 
-  const label = user?.name || user?.email || "Profile & settings";
+  const label = user?.name || user?.email || "Profile";
   const initials = (user?.name || user?.email || "")
     .split(/[\s@._-]+/)
     .filter(Boolean)

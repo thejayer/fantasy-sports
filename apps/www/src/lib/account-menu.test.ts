@@ -15,17 +15,16 @@ import {
 const config = { fantasyHubUrl: "https://hub.example", casinoEnabled: true };
 
 describe("account menu", () => {
-  it("lists Profile, Link teams, Settings in that order", () => {
+  it("lists Profile then Link teams", () => {
     expect(accountMenuItems(config)).toEqual([
       { id: "profile", label: "Profile", href: "/profile" },
       { id: "link-teams", label: "Link teams", href: LINK_TEAMS_PATH },
-      { id: "settings", label: "Settings", href: "https://hub.example/settings" },
     ]);
     expect(LINK_TEAMS_PATH).toBe("/profile#linked-teams");
   });
 
   it("drops Link teams while the casino is off", () => {
-    expect(accountMenuItems({ ...config, casinoEnabled: false }).map((i) => i.id)).toEqual(["profile", "settings"]);
+    expect(accountMenuItems({ ...config, casinoEnabled: false }).map((i) => i.id)).toEqual(["profile"]);
   });
 
   it("asks the same question everywhere", () => {

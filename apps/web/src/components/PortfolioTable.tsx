@@ -32,7 +32,7 @@ export function PortfolioTable({
         {" — "}
         open a row for the full card below.
       </p>
-      <div className="panel table-scroll portfolio-table-wrap">
+      <div className="panel table-scroll portfolio-table-wrap sj-scroll-x">
         <table className="table-cards portfolio-table">
           <thead>
             <tr>
