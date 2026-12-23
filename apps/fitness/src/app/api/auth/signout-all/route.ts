@@ -1,5 +1,5 @@
 import { signOut } from "@/auth";
-import { clearHostOnlyAuthCookies } from "@/lib/auth-cookies";
+import { appendAuthCookieDeletions } from "@/lib/auth-cookies";
 import { startChain } from "@/lib/signout-chain";
 import { signoutSiteUrls } from "@/lib/signout-sites";
 
@@ -14,16 +14,18 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<Response> {
-  return startChain(request, {
-    self: "fitness",
-    secret: process.env.AUTH_SECRET,
-    urls: signoutSiteUrls(),
-    signOutLocal: async () => {
-      await signOut({ redirect: false });
-      await clearHostOnlyAuthCookies();
-    },
-    localLanding: "/login",
-  });
+  return appendAuthCookieDeletions(
+    request,
+    await startChain(request, {
+      self: "fitness",
+      secret: process.env.AUTH_SECRET,
+      urls: signoutSiteUrls(),
+      signOutLocal: async () => {
+        await signOut({ redirect: false });
+      },
+      localLanding: "/login",
+    }),
+  );
 }
 
 export function GET(): Response {

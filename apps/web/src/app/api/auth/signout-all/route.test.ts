@@ -66,4 +66,62 @@ describe("POST /api/auth/signout-all (hub)", () => {
     expect(res.status).toBe(405);
     expect(signOut).not.toHaveBeenCalled();
   });
+
+  it("emits Domain and host-only Max-Age=0 deletions on a shared host", async () => {
+    const res = await POST(
+      new Request("https://fantasy.strictlyjayers.com/api/auth/signout-all", {
+        method: "POST",
+        headers: {
+          origin: "https://fantasy.strictlyjayers.com",
+          host: "fantasy.strictlyjayers.com",
+        },
+      }),
+    );
+    expect(res.status).toBe(303);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const cookies = res.headers.getSetCookie();
+    for (const name of [
+      "__Secure-authjs.session-token",
+      "authjs.session-token",
+      "__Secure-authjs.session-token.0",
+      "__Secure-authjs.callback-url",
+      "authjs.callback-url",
+    ]) {
+      const named = cookies.filter((c) => c.split("=", 1)[0] === name);
+      expect(named.some((c) => c.includes("Max-Age=0") && /Domain=\.strictlyjayers\.com/i.test(c))).toBe(
+        true,
+      );
+      expect(named.some((c) => c.includes("Max-Age=0") && !/domain=/i.test(c))).toBe(true);
+    }
+  });
+
+  it("emits host-only Max-Age=0 deletions only on loopback", async () => {
+    const res = await POST(
+      new Request("http://localhost:3000/api/auth/signout-all", {
+        method: "POST",
+        headers: { origin: "http://localhost:3000", host: "localhost:3000" },
+      }),
+    );
+    expect(res.status).toBe(303);
+    const cookies = res.headers.getSetCookie();
+    expect(cookies.every((c) => !/domain=/i.test(c))).toBe(true);
+    expect(
+      cookies.some(
+        (c) =>
+          c.split("=", 1)[0] === "__Secure-authjs.session-token" &&
+          c.includes("Max-Age=0"),
+      ),
+    ).toBe(true);
+  });
+
+  it("does not clear cookies on a cross-site POST", async () => {
+    const res = await POST(
+      new Request("https://fantasy.strictlyjayers.com/api/auth/signout-all", {
+        method: "POST",
+        headers: { origin: "https://evil.test", host: "fantasy.strictlyjayers.com" },
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(res.headers.getSetCookie()).toEqual([]);
+  });
 });

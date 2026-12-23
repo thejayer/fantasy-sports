@@ -69,6 +69,14 @@ copies_match "$root/apps/www/src/lib/signout-chain.test.ts" \
   "$root/apps/web/src/lib/signout-chain.test.ts" \
   "$root/apps/fitness/src/lib/signout-chain.test.ts" \
   "$root/apps/vibe/src/lib/signout-chain.test.ts"
+copies_match "$root/apps/www/src/app/api/auth/signout-chain/route.ts" \
+  "$root/apps/web/src/app/api/auth/signout-chain/route.ts" \
+  "$root/apps/fitness/src/app/api/auth/signout-chain/route.ts" \
+  "$root/apps/vibe/src/app/api/auth/signout-chain/route.ts"
+copies_match "$root/apps/www/src/app/api/auth/signout-chain/route.test.ts" \
+  "$root/apps/web/src/app/api/auth/signout-chain/route.test.ts" \
+  "$root/apps/fitness/src/app/api/auth/signout-chain/route.test.ts" \
+  "$root/apps/vibe/src/app/api/auth/signout-chain/route.test.ts"
 copies_match "$root/apps/www/src/components/SignOutDialog.tsx" \
   "$root/apps/web/src/components/SignOutDialog.tsx" \
   "$root/apps/vibe/src/components/SignOutDialog.tsx"
