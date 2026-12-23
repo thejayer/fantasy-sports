@@ -256,7 +256,7 @@ jobs:
             --max-instances 3
             --cpu-boost
             --update-env-vars "$ENV_VARS"
-            --set-secrets "AUTH_SECRET=sj-auth-secret:latest,AUTH_GOOGLE_ID=sj-auth-google-id:latest,AUTH_GOOGLE_SECRET=sj-auth-google-secret:latest,ALLOWED_EMAILS=sj-allowed-emails:latest"
+            --set-secrets "AUTH_SECRET=sj-auth-secret:latest,AUTH_GOOGLE_ID=sj-auth-google-id:latest,AUTH_GOOGLE_SECRET=sj-auth-google-secret:latest,ALLOWED_EMAILS=sj-allowed-emails:latest,SJ_ACCESS_REQUEST_TO=sj-access-request-to:latest,SJ_SMTP_HOST=sj-smtp-host:latest,SJ_SMTP_PORT=sj-smtp-port:latest,SJ_SMTP_USER=sj-smtp-user:latest,SJ_SMTP_PASS=sj-smtp-pass:latest,SJ_SMTP_FROM=sj-smtp-from:latest"
           )
           if [ -z "$BUCKET" ] && [ "$EVENT_NAME" = "push" ]; then
             BUCKET="$DEFAULT_BUCKET"
