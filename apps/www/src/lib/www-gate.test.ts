@@ -4,6 +4,7 @@ import {
   AUTH_SURFACE_HEADER,
   PATHNAME_HEADER,
   applyAuthSurfaceHeader,
+  isAccessRequestPath,
   isAuthSurfacePath,
   isCasinoPassthroughPath,
   isPublicUnauthenticatedPath,
@@ -34,6 +35,21 @@ describe("isPublicUnauthenticatedPath", () => {
     ]) {
       expect(isPublicUnauthenticatedPath(path)).toBe(true);
     }
+  });
+
+  it("allows POST /api/access-request and not other methods", () => {
+    expect(isAccessRequestPath("/api/access-request")).toBe(true);
+    expect(isAccessRequestPath("/api/access-request/extra")).toBe(false);
+    expect(isPublicUnauthenticatedPath("/api/access-request")).toBe(false);
+    expect(isPublicUnauthenticatedPath("/api/access-request", "POST")).toBe(
+      true,
+    );
+    expect(isPublicUnauthenticatedPath("/api/access-request", "GET")).toBe(
+      false,
+    );
+    expect(isPublicUnauthenticatedPath("/api/access-request", "PUT")).toBe(
+      false,
+    );
   });
 
   it("walls off every user-facing page", () => {
@@ -87,7 +103,7 @@ describe("applyAuthSurfaceHeader", () => {
     expect(home.get(PATHNAME_HEADER)).toBe("/");
   });
 
-  it("drops a client-supplied flag on member pages", () => {
+  it("drops a client-supplied flag on member pages and API routes", () => {
     const spoofed = new Headers({
       [AUTH_SURFACE_HEADER]: "1",
       [PATHNAME_HEADER]: "/login",
@@ -100,6 +116,8 @@ describe("applyAuthSurfaceHeader", () => {
       "/nope.png",
       "/watch",
       "/palworld",
+      "/api/access-request",
+      "/api/health",
     ]) {
       const headers = applyAuthSurfaceHeader(spoofed, path);
       expect(headers.get(AUTH_SURFACE_HEADER)).toBeNull();

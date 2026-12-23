@@ -71,6 +71,7 @@ and the GCS/WIF vars. No JSON key files.
 | `YOUTUBE_PLAYLIST_ID` | `/watch` playlist override |
 | `AUTH_DEV_BYPASS` | Keep unset / `0` on Vercel |
 | `SJ_HUB_DIR` / `SJ_DATA_DIR` / `SJ_BETS_DIR` | `fs` mode only (Cloud Run + local) |
+| `SJ_ACCESS_REQUEST_TO` / `SJ_SMTP_*` | Same Secret Manager values as Cloud Run `sj-www`. Unset = login form `503`. See [PORTAL.md](../../PORTAL.md#request-access-agentmail-smtp) |
 
 Vercel injects the OIDC token when OIDC is enabled; do not set a key file
 path. The reader uses `@vercel/oidc` `getVercelOidcToken` as the WIF

@@ -12,6 +12,7 @@ import { isCasinoPath } from "@/lib/casino";
 import { casinoSignedOutResponse } from "@/lib/casino-gate";
 import {
   applyAuthSurfaceHeader,
+  isAccessRequestPath,
   isCasinoPassthroughPath,
   isPublicUnauthenticatedPath,
 } from "@/lib/www-gate";
@@ -48,17 +49,27 @@ function withAuthSurfaceHeader(request: NextRequest): Headers {
 
 /**
  * Full-site allowlist. Public: login, signed-out, health, Auth.js, /api/me,
- * metadata chrome. /casino/** is gated when CASINO_URL is set (pages →
- * sign-in, assets → 401). The matcher covers image-extension paths too —
- * `/nope.png` must hit this gate. A second matcher entry still pulls every
- * /casino/** path in; the Route Handler re-checks.
+ * POST /api/access-request, metadata chrome. Other methods on
+ * /api/access-request are 405. /casino/** is gated when CASINO_URL is set
+ * (pages → sign-in, assets → 401). The matcher covers image-extension
+ * paths too — `/nope.png` must hit this gate. A second matcher entry still
+ * pulls every /casino/** path in; the Route Handler re-checks.
  */
 const withSiteAuth = auth((request) => {
   const headers = withAuthSurfaceHeader(request);
+  if (
+    isAccessRequestPath(request.nextUrl.pathname) &&
+    request.method !== "POST"
+  ) {
+    return new NextResponse("Method Not Allowed", {
+      status: 405,
+      headers: { allow: "POST", "cache-control": "no-store" },
+    });
+  }
   if (process.env.AUTH_DEV_BYPASS === "1") {
     return NextResponse.next({ request: { headers } });
   }
-  if (isPublicUnauthenticatedPath(request.nextUrl.pathname)) {
+  if (isPublicUnauthenticatedPath(request.nextUrl.pathname, request.method)) {
     return NextResponse.next({ request: { headers } });
   }
   if (isCasinoPassthroughPath(request.nextUrl.pathname)) {

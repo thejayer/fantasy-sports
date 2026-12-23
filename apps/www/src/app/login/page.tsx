@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { signIn } from "@/auth";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
+import { RequestAccessForm } from "@/components/RequestAccessForm";
 import { safeCallbackUrl } from "@/lib/safe-redirect";
 import { getBetsActor } from "@/lib/session";
 
@@ -53,7 +54,9 @@ export default async function LoginPage({ searchParams }: Props) {
           >
             <GoogleSignInButton />
           </form>
-          <div className="login-secondary" />
+          <div className="login-secondary">
+            <RequestAccessForm />
+          </div>
         </div>
       </div>
     </main>

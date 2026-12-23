@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 
 /**
  * Portal lockdown: unauthenticated visitors only reach login, signed-out,
- * health, Auth.js, and chrome. Member pages bounce to /login.
+ * health, Auth.js, POST /api/access-request, and chrome. Member pages bounce
+ * to /login.
  */
 
 test.describe("portal lockdown", () => {
@@ -36,6 +37,64 @@ test.describe("portal lockdown", () => {
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(page.locator(".login-aside-mark")).toHaveText("SJ");
     await expect(page.locator(".login-secondary")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Request access" })).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+  });
+
+  test("request access toggle submits a mocked request", async ({ page }) => {
+    await page.route("**/api/access-request", async (route) => {
+      if (route.request().method() !== "POST") {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({
+        status: 202,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          message:
+            "Request received. We'll follow up if a seat is available.",
+        }),
+      });
+    });
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Request access" }).click();
+    await page.getByLabel("Name").fill("Ada");
+    await page.getByLabel("Email").fill("ada@sj.com");
+    await page.getByLabel("How you know the league").fill(
+      "I play in the group chat.",
+    );
+    await page.getByRole("button", { name: "Send request" }).click();
+    const confirmation = page.getByRole("status");
+    await expect(confirmation).toHaveText(
+      "Request received. We'll follow up if a seat is available.",
+    );
+    await expect(confirmation).not.toContainText(
+      /allowlist|already a member|on the list/i,
+    );
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+  });
+
+  test("access-request GET is 405 and cross-origin POST is 403", async ({
+    request,
+  }) => {
+    const get = await request.get("/api/access-request", { maxRedirects: 0 });
+    expect(get.status()).toBe(405);
+    expect(get.headers()["allow"]).toBe("POST");
+
+    const foreign = await request.post("/api/access-request", {
+      maxRedirects: 0,
+      headers: {
+        origin: "https://evil.example",
+        "content-type": "application/json",
+      },
+      data: {
+        name: "Ada",
+        email: "ada@sj.com",
+        note: "I play in the group chat.",
+      },
+    });
+    expect(foreign.status()).toBe(403);
   });
 
   test("casino is a 404 when the proxy is off", async ({ page }) => {
@@ -84,6 +143,8 @@ test.describe("portal lockdown", () => {
     });
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Request access" })).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
     expect(gated).toEqual([]);
   });
 
