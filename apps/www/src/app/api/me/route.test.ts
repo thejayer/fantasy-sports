@@ -8,11 +8,13 @@ import { GET } from "./route";
 beforeEach(() => {
   authMock.mockReset();
   delete process.env.AUTH_DEV_BYPASS;
+  process.env.ALLOWED_EMAILS = "pat@example.test,pat.jay@example.test";
   process.env.FANTASY_HUB_URL = "https://hub.example.test";
   process.env.CASINO_URL = "https://casino.example.test";
 });
 afterEach(() => {
   delete process.env.AUTH_DEV_BYPASS;
+  delete process.env.ALLOWED_EMAILS;
   delete process.env.FANTASY_HUB_URL;
   delete process.env.CASINO_URL;
 });
@@ -55,7 +57,9 @@ describe("GET /api/me", () => {
   });
 
   it("drops a non-https avatar", async () => {
-    authMock.mockResolvedValue({ user: { name: "Pat", image: "http://x/y.png" } });
+    authMock.mockResolvedValue({
+      user: { name: "Pat", email: "pat@example.test", image: "http://x/y.png" },
+    });
     expect((await (await GET()).json()).user.image).toBeNull();
   });
 

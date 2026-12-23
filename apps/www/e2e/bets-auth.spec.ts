@@ -10,24 +10,18 @@ test.describe("bets auth redirect", () => {
     await expect(page).toHaveURL(/\/login/);
     const url = new URL(page.url());
     expect(url.searchParams.get("callbackUrl")).toMatch(/^\/bets/);
-    await expect(
-      page.getByRole("heading", { name: "Sign in to Bets" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Continue with Google/i }),
     ).toBeVisible();
   });
 
-  test("signed-out /profile redirects to sign-in", async ({
-    page,
-  }) => {
+  test("signed-out /profile redirects to sign-in", async ({ page }) => {
     await page.goto("/profile");
     await expect(page).toHaveURL(/\/login/);
     const url = new URL(page.url());
     expect(url.searchParams.get("callbackUrl")).toBe("/profile");
-    await expect(
-      page.getByRole("heading", { name: "Sign in to your profile" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   });
 
   test("account menu data and sign-out endpoints stay safe when signed out", async ({
@@ -39,7 +33,6 @@ test.describe("bets auth redirect", () => {
     expect(body.signedIn).toBe(false);
     expect(JSON.stringify(body)).not.toMatch(/@/);
 
-    // Sign out only runs from a POST made by one of our own pages.
     const get = await request.get("/api/signout-all", { maxRedirects: 0 });
     expect(get.status()).toBe(405);
     const foreign = await request.post("/api/signout-all", {
@@ -48,7 +41,6 @@ test.describe("bets auth redirect", () => {
     });
     expect(foreign.status()).toBe(403);
 
-    // A hop link with no valid token signs nobody out and goes nowhere.
     for (const t of ["", "x", "e30.AAAA"]) {
       const hop = await request.get(
         `/api/auth/signout-chain?t=${encodeURIComponent(t)}`,
@@ -65,13 +57,7 @@ test.describe("bets auth redirect", () => {
     await expect(
       page.getByRole("heading", { name: /signed out/i }),
     ).toBeVisible();
-  });
-
-  test("home stays public", async ({ page }) => {
-    await page.goto("/");
-    await expect(
-      page.getByRole("heading", { name: /^Sites$/i }),
-    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /sign in again/i })).toBeVisible();
   });
 
   test("signed-out /casino redirects to sign-in", async ({ page }) => {
@@ -79,16 +65,13 @@ test.describe("bets auth redirect", () => {
     await expect(page).toHaveURL(/\/login/);
     const url = new URL(page.url());
     expect(url.searchParams.get("callbackUrl")).toMatch(/^\/casino/);
-    await expect(
-      page.getByRole("heading", { name: "Sign in to Casino" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Continue with Google/i }),
     ).toBeVisible();
   });
 
   test("signed-out /casino assets are not served", async ({ request }) => {
-    // Image extensions skip the main middleware matcher; /casino/** must not.
     const image = await request.get("/casino/cards/x.jpg", { maxRedirects: 0 });
     expect(image.status()).not.toBe(200);
     expect(image.status()).toBe(401);
@@ -98,7 +81,6 @@ test.describe("bets auth redirect", () => {
     });
     expect(script.status()).toBe(401);
 
-    // A page's fetch() sends sec-fetch-dest: empty — an API call, not a page.
     const api = await request.get("/casino/api/state", {
       maxRedirects: 0,
       headers: { "sec-fetch-dest": "empty" },

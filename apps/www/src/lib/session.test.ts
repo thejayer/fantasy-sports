@@ -70,6 +70,16 @@ describe("getBetsActor", () => {
     });
   });
 
+  it("denies everyone when the allowlist is empty", async () => {
+    delete process.env.ALLOWED_EMAILS;
+    readHubMembers.mockResolvedValue({ members: [] });
+    authMock.mockResolvedValue({
+      user: { email: "ada@sj.com", name: "Ada" },
+    });
+    const { getBetsActor } = await loadSession();
+    await expect(getBetsActor()).resolves.toBeNull();
+  });
+
   it("uses SJ_DEV_VIEWER_EMAIL under AUTH_DEV_BYPASS", async () => {
     process.env.AUTH_DEV_BYPASS = "1";
     process.env.SJ_DEV_VIEWER_EMAIL = "demo@example.com";

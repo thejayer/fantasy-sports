@@ -2,8 +2,8 @@ import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 
 import { authConfig } from "@/auth.config";
+import { unauthenticatedLoginUrl } from "@/lib/auth-redirect";
 import { isPublicMetadataPath } from "@/lib/public-metadata";
-import { safeCallbackUrl } from "@/lib/safe-redirect";
 
 const { auth } = NextAuth(authConfig);
 
@@ -35,9 +35,13 @@ export default auth((req) => {
   }
 
   if (!req.auth) {
-    const url = new URL("/login", req.nextUrl.origin);
-    url.searchParams.set("callbackUrl", safeCallbackUrl(`${pathname}${search}`));
-    return NextResponse.redirect(url);
+    const target = unauthenticatedLoginUrl({
+      origin: req.nextUrl.origin,
+      host: req.headers.get("host"),
+      pathname,
+      search,
+    });
+    return NextResponse.redirect(target, 307);
   }
 
   return NextResponse.next();

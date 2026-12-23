@@ -1751,32 +1751,114 @@ a.news-card:focus-visible .news-card-read {
   }
 }
 
-/* —— Bets tracker (/bets) + member login —— */
-.bets-page,
-.login-page {
+/* —— Bets tracker (/bets) + unified login —— */
+.bets-page {
   padding-bottom: var(--space-8);
+}
+
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--sj-space-8) var(--sj-gutter);
+  background: var(--sj-bg);
+  color: var(--sj-text);
+}
+
+.login-shell {
+  width: min(880px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  border: 1px solid var(--sj-hairline);
+  background: var(--sj-surface-1);
+}
+
+.login-aside {
+  display: grid;
+  align-content: end;
+  gap: 0.75rem;
+  padding: 2rem 1.5rem;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--sj-accent) 88%, #000),
+    color-mix(in srgb, var(--sj-bg) 92%, var(--sj-accent))
+  );
+  color: var(--sj-text);
+}
+
+.login-aside-kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.login-aside-mark {
+  margin: 0;
+  font-family: var(--sj-font);
+  font-size: clamp(4rem, 12vw, 6.5rem);
+  font-weight: 800;
+  line-height: 0.85;
+  letter-spacing: -0.06em;
+  text-transform: uppercase;
+}
+
+.login-aside-copy {
+  margin: 0;
+  max-width: 22ch;
+  line-height: 1.4;
+  opacity: 0.88;
 }
 
 .login-panel {
   display: grid;
+  align-content: center;
   gap: 1rem;
-  max-width: 28rem;
-  padding: var(--space-6) 0;
+  padding: 2rem;
+  background: var(--sj-surface-1);
+}
+
+.login-panel h1 {
+  margin: 0;
+  font-family: var(--sj-font);
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+.login-copy,
+.login-error,
+.login-help,
+.login-secondary {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.login-copy,
+.login-help,
+.login-secondary {
+  color: var(--sj-muted);
+  min-height: 1.45em;
 }
 
 .login-error {
-  margin: 0;
-  color: var(--color-accent);
+  color: var(--sj-accent);
 }
 
-.login-help {
-  margin: 0;
-  color: color-mix(in srgb, var(--color-text) 62%, transparent);
-}
+@media (max-width: 720px) {
+  .login-shell {
+    grid-template-columns: 1fr;
+  }
 
-.login-help a {
-  color: var(--color-accent);
-  font-weight: 600;
+  .login-aside {
+    padding: 1.25rem 1.5rem;
+  }
+
+  .login-aside-mark {
+    font-size: 3.2rem;
+  }
 }
 
 .login-google-wrap {

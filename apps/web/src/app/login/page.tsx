@@ -1,63 +1,42 @@
 import { redirect } from "next/navigation";
 
-import { auth, signIn } from "@/auth";
+import { signIn } from "@/auth";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
+import { emailOnAllowlist } from "@/lib/auth-gate";
 import { safeCallbackUrl } from "@/lib/safe-redirect";
-import { getHubSiteConfig } from "@/lib/site";
+import { auth } from "@/auth";
+import { devBypassEnabled } from "@/lib/session";
 
 type Props = {
   searchParams: Promise<{ callbackUrl?: string; error?: string }>;
 };
 
 export default async function LoginPage({ searchParams }: Props) {
-  const session = await auth();
   const { callbackUrl: requestedCallbackUrl, error } = await searchParams;
-  // Attacker-controlled: never hand this to redirect() or signIn() unlaundered.
   const callbackUrl = safeCallbackUrl(requestedCallbackUrl);
-  const { communitySiteUrl, fitnessUrl, vibeUrl, discordInviteUrl } =
-    getHubSiteConfig();
 
-  if (process.env.AUTH_DEV_BYPASS === "1") {
+  if (devBypassEnabled()) {
     redirect(callbackUrl);
   }
 
-  if (session?.user) {
+  const session = await auth();
+  const email = session?.user?.email?.trim().toLowerCase();
+  if (email && (await emailOnAllowlist(email))) {
     redirect(callbackUrl);
   }
 
   return (
     <main className="login-page">
-      <header className="login-brand">
-        <a href={communitySiteUrl} rel="noopener noreferrer">
-          Strictly Jayers
-        </a>
-        <nav aria-label="Strictly Jayers">
-          <a href={communitySiteUrl} rel="noopener noreferrer">
-            Portal
-          </a>
-          <span aria-current="page">Fantasy</span>
-          <a href={fitnessUrl} rel="noopener noreferrer">
-            Fitness
-          </a>
-          <a href={vibeUrl} rel="noopener noreferrer">
-            Vibe
-          </a>
-        </nav>
-      </header>
-
       <div className="login-shell">
         <aside className="login-aside" aria-hidden>
-          <p className="login-aside-kicker">Fantasy hub</p>
+          <p className="login-aside-kicker">Strictly Jayers</p>
           <p className="login-aside-mark">SJ</p>
-          <p className="login-aside-copy">
-            Same crew. Same Google allowlist. Leagues, tools, and the feed.
-          </p>
+          <p className="login-aside-copy">One Google account. Every room.</p>
         </aside>
         <div className="login-panel">
-          <h1>Sign in to Fantasy</h1>
+          <h1>Sign in</h1>
           <p className="login-copy">
-            Use the same Strictly Jayers Google allowlist — one account across
-            Fantasy and Fitness.
+            Continue with the Strictly Jayers Google allowlist.
           </p>
           {error ? (
             <p className="login-error">
@@ -72,36 +51,9 @@ export default async function LoginPage({ searchParams }: Props) {
           >
             <GoogleSignInButton />
           </form>
-          {discordInviteUrl ? (
-            <p className="login-help">
-              Not on the list?{" "}
-              <a href={discordInviteUrl} rel="noopener noreferrer">
-                Ask in Discord
-              </a>
-            </p>
-          ) : (
-            <p className="login-help">
-              Not on the list?{" "}
-              <a href={communitySiteUrl} rel="noopener noreferrer">
-                Open the portal
-              </a>
-            </p>
-          )}
+          <div className="login-secondary" />
         </div>
       </div>
-
-      <footer className="login-foot">
-        <a href={communitySiteUrl} rel="noopener noreferrer">
-          Portal
-        </a>
-        <span aria-current="page">Fantasy</span>
-        <a href={fitnessUrl} rel="noopener noreferrer">
-          Fitness
-        </a>
-        <a href={vibeUrl} rel="noopener noreferrer">
-          Vibe
-        </a>
-      </footer>
     </main>
   );
 }

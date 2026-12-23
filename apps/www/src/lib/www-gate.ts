@@ -1,0 +1,46 @@
+/**
+ * What an unauthenticated visitor may hit on the apex. Everything else
+ * redirects to /login. Token-protected routes (revalidate / ingest / cron)
+ * live on the other apps; listed here so a copy-paste of this gate stays
+ * honest if they are added.
+ */
+
+import { isCasinoConfigured, isCasinoPath } from "@/lib/casino";
+import { isPublicMetadataPath } from "@/lib/public-metadata";
+
+export function isAuthSurfacePath(pathname: string): boolean {
+  if (pathname === "/login" || pathname.startsWith("/login/")) return true;
+  if (pathname === "/signed-out" || pathname.startsWith("/signed-out/")) {
+    return true;
+  }
+  return false;
+}
+
+export function isTokenProtectedPath(pathname: string): boolean {
+  if (pathname === "/api/revalidate") return true;
+  if (pathname.startsWith("/api/ingest/")) return true;
+  if (pathname === "/api/github/callback") return true;
+  if (pathname === "/api/cron/sync") return true;
+  return false;
+}
+
+export function isPublicUnauthenticatedPath(pathname: string): boolean {
+  if (isAuthSurfacePath(pathname)) return true;
+  if (pathname === "/api/health") return true;
+  if (pathname.startsWith("/api/auth")) return true;
+  if (pathname === "/api/me") return true;
+  if (pathname === "/api/signout-all") return true;
+  if (isTokenProtectedPath(pathname)) return true;
+  if (pathname === "/robots.txt" || pathname === "/sitemap.xml") return true;
+  if (pathname.startsWith("/fonts/")) return true;
+  if (pathname.startsWith("/_next/static") || pathname.startsWith("/_next/image")) {
+    return true;
+  }
+  if (isPublicMetadataPath(pathname)) return true;
+  return false;
+}
+
+/** /casino is public-unauthenticated only when the proxy is off (the handler 404s). */
+export function isCasinoPassthroughPath(pathname: string): boolean {
+  return isCasinoPath(pathname) && !isCasinoConfigured();
+}

@@ -1,77 +1,60 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { auth, signIn } from "@/auth";
+import { signIn } from "@/auth";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
-import { membersLoginTitle } from "@/lib/bets-gate";
-import { getSiteConfig } from "@/lib/site";
 import { safeCallbackUrl } from "@/lib/safe-redirect";
+import { getBetsActor } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  robots: { index: false, follow: false },
+};
 
 type Props = {
   searchParams: Promise<{ callbackUrl?: string; error?: string }>;
 };
 
 export default async function LoginPage({ searchParams }: Props) {
-  const session = await auth();
   const { callbackUrl: requestedCallbackUrl, error } = await searchParams;
   const callbackUrl = safeCallbackUrl(requestedCallbackUrl);
-  const { fantasyHubUrl, fitnessUrl, vibeUrl, discordInviteUrl } =
-    getSiteConfig();
+  const actor = await getBetsActor();
 
-  if (process.env.AUTH_DEV_BYPASS === "1") {
-    redirect(callbackUrl);
-  }
-
-  if (session?.user) {
+  if (actor) {
     redirect(callbackUrl);
   }
 
   return (
     <main className="login-page">
-      <section className="page-hero" aria-label="Sign in">
-        <p className="hero-kicker">Members</p>
-        <h1>{membersLoginTitle(callbackUrl)}</h1>
-        <p>
-          Same Strictly Jayers Google allowlist as Fantasy and Fitness. The rest
-          of the site stays public.
-        </p>
-      </section>
-      <div className="login-panel">
-        {error ? (
-          <p className="login-error">
-            Sign-in was denied. Use an allowlisted Strictly Jayers Google
-            account.
+      <div className="login-shell">
+        <aside className="login-aside" aria-hidden>
+          <p className="login-aside-kicker">Strictly Jayers</p>
+          <p className="login-aside-mark">SJ</p>
+          <p className="login-aside-copy">One Google account. Every room.</p>
+        </aside>
+        <div className="login-panel">
+          <h1>Sign in</h1>
+          <p className="login-copy">
+            Continue with the Strictly Jayers Google allowlist.
           </p>
-        ) : null}
-        <form
-          action={async () => {
-            "use server";
-            await signIn("google", { redirectTo: callbackUrl });
-          }}
-        >
-          <GoogleSignInButton />
-        </form>
-        <p className="login-help">
-          Not on the list?{" "}
-          {discordInviteUrl ? (
-            <a href={discordInviteUrl} rel="noopener noreferrer">
-              Ask in Discord
-            </a>
-          ) : (
-            <a href={fantasyHubUrl} rel="noopener noreferrer">
-              Open Fantasy
-            </a>
-          )}
-          {" · "}
-          <a href={fitnessUrl} rel="noopener noreferrer">
-            Fitness
-          </a>
-          {" · "}
-          <a href={vibeUrl} rel="noopener noreferrer">
-            Vibe
-          </a>
-        </p>
+          {error ? (
+            <p className="login-error">
+              Sign-in was denied. Use an allowlisted Strictly Jayers Google
+              account.
+            </p>
+          ) : null}
+          <form
+            action={async () => {
+              "use server";
+              await signIn("google", { redirectTo: callbackUrl });
+            }}
+          >
+            <GoogleSignInButton />
+          </form>
+          <div className="login-secondary" />
+        </div>
       </div>
     </main>
   );

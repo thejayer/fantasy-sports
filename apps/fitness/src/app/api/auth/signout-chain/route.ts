@@ -1,4 +1,5 @@
 import { signOut } from "@/auth";
+import { clearHostOnlyAuthCookies } from "@/lib/auth-cookies";
 import { runHop } from "@/lib/signout-chain";
 import { signoutSiteUrls } from "@/lib/signout-sites";
 
@@ -15,6 +16,9 @@ export async function GET(request: Request): Promise<Response> {
   return runHop(token, {
     secret: process.env.AUTH_SECRET,
     urls: signoutSiteUrls(),
-    signOutLocal: () => signOut({ redirect: false }),
+    signOutLocal: async () => {
+      await signOut({ redirect: false });
+      await clearHostOnlyAuthCookies();
+    },
   });
 }

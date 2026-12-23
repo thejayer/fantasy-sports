@@ -1,62 +1,90 @@
 /**
  * Validation for user-supplied post-login redirect targets.
  *
- * `callbackUrl` arrives from the query string, so passing it straight to
- * `redirect()` lets an attacker bounce a signed-in member off our origin --
- * a phishing setup that borrows our domain's credibility. Everything that
- * consumes a caller-supplied redirect target must launder it through
- * `safeCallbackUrl` first.
+ * Relative same-origin paths stay relative. Absolute URLs are allowed only
+ * for the four Strictly Jayers hosts (https in production). Rejects open
+ * redirects: userinfo `@`, backslashes, protocol-relative URLs, suffix
+ * spoofing, and non-HTTPS off localhost.
  */
+
+import {
+  ALLOWED_CALLBACK_HOSTS,
+  isLoopbackHost,
+  isSharedSessionHost,
+  sessionCookieDomainFromAuthUrl,
+} from "@/lib/auth-cookies";
+
+export { isSharedSessionHost };
 
 export const DEFAULT_CALLBACK_URL = "/";
 
-/**
- * Arbitrary origin used only to resolve relative paths. Any candidate that
- * resolves to a *different* origin is trying to leave the site.
- */
 const PROBE_ORIGIN = "http://redirect-probe.invalid";
-
-/** Tab/CR/LF are stripped by browsers before a URL is resolved. */
 const BROWSER_STRIPPED = /[\t\r\n]/g;
-
-/** C0 controls, DEL, and any whitespace that survived stripping. */
 const DISALLOWED = /[\s\u0000-\u001f\u007f]/;
+const ALLOWED_HOSTS = new Set(ALLOWED_CALLBACK_HOSTS);
+
+function productionSjProcess(): boolean {
+  return Boolean(sessionCookieDomainFromAuthUrl());
+}
+
+function allowHttpLocal(url: URL): boolean {
+  if (!isLoopbackHost(url.hostname)) return false;
+  if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+  // A production SJ host must never bounce a member to localhost.
+  return !productionSjProcess();
+}
+
+function isAllowedAbsolute(url: URL): boolean {
+  if (url.username || url.password) return false;
+  if (allowHttpLocal(url)) return true;
+  if (url.protocol !== "https:") return false;
+  return ALLOWED_HOSTS.has(url.hostname.toLowerCase());
+}
+
+function relativeFromResolved(resolved: URL): string {
+  return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+}
 
 /**
- * Reduce a caller-supplied `callbackUrl` to a same-origin path.
- *
- * Returns `fallback` for anything that is not a rooted, same-origin path:
- * absolute URLs, protocol-relative `//host`, backslash variants the URL
- * parser normalises into an authority, and non-http schemes.
+ * Reduce a caller-supplied `callbackUrl` to a safe relative path or an
+ * allowlisted Strictly Jayers absolute URL.
  */
 export function safeCallbackUrl(
   raw: string | null | undefined,
   fallback: string = DEFAULT_CALLBACK_URL,
 ): string {
-  if (!raw) {
-    return fallback;
-  }
+  if (!raw) return fallback;
 
-  // Strip first, then validate: "/\tevil.com" reaches the browser as
-  // "//evil.com", so validating the unstripped string would pass it.
   const candidate = raw.replace(BROWSER_STRIPPED, "");
+  if (!candidate || DISALLOWED.test(candidate)) return fallback;
+  if (candidate.includes("\\")) return fallback;
+  if (candidate.startsWith("//")) return fallback;
 
-  if (!candidate.startsWith("/") || DISALLOWED.test(candidate)) {
-    return fallback;
+  if (candidate.startsWith("/")) {
+    let resolved: URL;
+    try {
+      resolved = new URL(candidate, PROBE_ORIGIN);
+    } catch {
+      return fallback;
+    }
+    if (resolved.origin !== PROBE_ORIGIN) return fallback;
+    if (resolved.username || resolved.password) return fallback;
+    return relativeFromResolved(resolved);
   }
 
-  let resolved: URL;
+  if (!/^https?:/i.test(candidate)) return fallback;
+
+  let absolute: URL;
   try {
-    resolved = new URL(candidate, PROBE_ORIGIN);
+    absolute = new URL(candidate);
   } catch {
     return fallback;
   }
 
-  // Catches "//host" and "/\host" -- the WHATWG parser treats a backslash in
-  // a special scheme as a separator, so "/\host" becomes an authority.
-  if (resolved.origin !== PROBE_ORIGIN) {
-    return fallback;
-  }
+  if (!isAllowedAbsolute(absolute)) return fallback;
+  return `${absolute.origin}${absolute.pathname}${absolute.search}${absolute.hash}`;
+}
 
-  return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+export function isAllowedCallbackHost(hostname: string): boolean {
+  return ALLOWED_HOSTS.has(hostname.toLowerCase());
 }

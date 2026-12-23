@@ -9,7 +9,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     ...authConfig.callbacks,
     async signIn({ profile }) {
-      return allowGoogleSignIn(profile?.email);
+      return allowGoogleSignIn(
+        profile?.email,
+        (profile as { email_verified?: unknown } | undefined)?.email_verified,
+      );
     },
     // Without a database adapter Auth.js sets token.sub to a random UUID on
     // every sign-in, so keep the Google subject (stable) on the token at

@@ -7,11 +7,11 @@ import {
   parseAllowedEmailsEnv,
 } from "@/lib/hub-members";
 
-export async function allowGoogleSignIn(
-  profileEmail: string | null | undefined,
-): Promise<boolean> {
-  const email = profileEmail?.trim().toLowerCase();
-  if (!email) return false;
+export function googleEmailVerified(emailVerified: unknown): boolean {
+  return emailVerified === true;
+}
+
+export async function emailOnAllowlist(email: string): Promise<boolean> {
   const envEmails = parseAllowedEmailsEnv(process.env.ALLOWED_EMAILS);
   let file = null;
   try {
@@ -22,5 +22,15 @@ export async function allowGoogleSignIn(
   }
   const allow = effectiveAllowlist(envEmails, file);
   if (allow.size === 0) return false;
-  return allow.has(email);
+  return allow.has(email.trim().toLowerCase());
+}
+
+export async function allowGoogleSignIn(
+  profileEmail: string | null | undefined,
+  emailVerified: unknown = false,
+): Promise<boolean> {
+  if (!googleEmailVerified(emailVerified)) return false;
+  const email = profileEmail?.trim().toLowerCase();
+  if (!email) return false;
+  return emailOnAllowlist(email);
 }

@@ -4,6 +4,7 @@
  */
 export function isPublicMetadataPath(pathname: string): boolean {
   if (pathname === "/favicon.ico") return true;
+  if (pathname === "/robots.txt" || pathname === "/sitemap.xml") return true;
   return /\/(opengraph-image|twitter-image|icon|apple-icon)(\/|$|-)/.test(
     pathname,
   );
