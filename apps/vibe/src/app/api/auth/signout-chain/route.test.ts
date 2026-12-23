@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const signOut = vi.fn(async () => ({ redirect: "/" }));
+const signOut = vi.fn(async () => {
+  throw new Error("signOut mutates Next cookies() and collapses Set-Cookie");
+});
 vi.mock("@/auth", () => ({ signOut: (...args: unknown[]) => signOut(...(args as [])) }));
 
 import { signChain } from "@/lib/signout-chain";
@@ -38,7 +40,7 @@ describe("GET /api/auth/signout-chain", () => {
     const token = signChain(SECRET, ["hub", "fitness", "vibe"]);
     const res = await hop("https://strictlyjayers.com", "strictlyjayers.com", token);
     expect(res.status).toBe(303);
-    expect(signOut).toHaveBeenCalledWith({ redirect: false });
+    expect(signOut).not.toHaveBeenCalled();
     expect(res.headers.get("cache-control")).toBe("no-store");
     const cookies = res.headers.getSetCookie();
     for (const name of [
@@ -50,9 +52,21 @@ describe("GET /api/auth/signout-chain", () => {
     ]) {
       const named = cookies.filter((c) => c.split("=", 1)[0] === name);
       expect(
-        named.some((c) => c.includes("Max-Age=0") && /Domain=\.strictlyjayers\.com/i.test(c)),
+        named.some(
+          (c) =>
+            c.includes("Max-Age=0") &&
+            c.includes("Expires=Thu, 01 Jan 1970 00:00:00 GMT") &&
+            /Domain=\.strictlyjayers\.com/i.test(c),
+        ),
       ).toBe(true);
-      expect(named.some((c) => c.includes("Max-Age=0") && !/domain=/i.test(c))).toBe(true);
+      expect(
+        named.some(
+          (c) =>
+            c.includes("Max-Age=0") &&
+            c.includes("Expires=Thu, 01 Jan 1970 00:00:00 GMT") &&
+            !/domain=/i.test(c),
+        ),
+      ).toBe(true);
     }
   });
 

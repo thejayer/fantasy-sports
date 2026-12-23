@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { ResponseCookies } from "next/dist/compiled/@edge-runtime/cookies";
+
 import {
   APEX_HOST,
+  AUTH_COOKIE_EXPIRES_EPOCH,
   SHARED_SESSION_COOKIE_DOMAIN,
   appendAuthCookieDeletions,
   applySharedSessionCookies,
@@ -14,6 +17,7 @@ import {
   isLoopbackHost,
   isSessionCookieName,
   isSharedSessionHost,
+  isSignOutClearingPath,
   isVercelPreviewHost,
   rewriteAuthSetCookieHeaders,
   sessionCookieDomain,
@@ -28,11 +32,19 @@ function cookiesNamed(headers: readonly string[], name: string): string[] {
 }
 
 function isSharedDomainExpiry(cookie: string): boolean {
-  return cookie.includes("Max-Age=0") && /Domain=\.strictlyjayers\.com/i.test(cookie);
+  return (
+    cookie.includes("Max-Age=0") &&
+    cookie.includes(`Expires=${AUTH_COOKIE_EXPIRES_EPOCH}`) &&
+    /Domain=\.strictlyjayers\.com/i.test(cookie)
+  );
 }
 
 function isHostOnlyExpiry(cookie: string): boolean {
-  return cookie.includes("Max-Age=0") && !/domain=/i.test(cookie);
+  return (
+    cookie.includes("Max-Age=0") &&
+    cookie.includes(`Expires=${AUTH_COOKIE_EXPIRES_EPOCH}`) &&
+    !/domain=/i.test(cookie)
+  );
 }
 
 describe("sessionCookieDomain", () => {
@@ -238,6 +250,9 @@ describe("expireHostOnlyAuthCookies", () => {
       expired.some((c) => c.startsWith("__Secure-authjs.callback-url.1=")),
     ).toBe(true);
     expect(expired.every((c) => c.includes("Max-Age=0"))).toBe(true);
+    expect(
+      expired.every((c) => c.includes(`Expires=${AUTH_COOKIE_EXPIRES_EPOCH}`)),
+    ).toBe(true);
     expect(expired.every((c) => !/domain=/i.test(c))).toBe(true);
   });
 });
@@ -267,6 +282,30 @@ describe("authCookieDeletionHeaders", () => {
     expect(
       headers.every((c) => c.includes("HttpOnly") && /SameSite=Lax/i.test(c)),
     ).toBe(true);
+    expect(
+      headers.every((c) => c.includes(`Expires=${AUTH_COOKIE_EXPIRES_EPOCH}`)),
+    ).toBe(true);
+  });
+
+  it("Next.js ResponseCookies collapses dual same-name deletions and drops Max-Age=0", () => {
+    const headers = new Headers();
+    for (const cookie of authCookieDeletionHeaders({
+      domain: SHARED_SESSION_COOKIE_DOMAIN,
+      secure: true,
+    })) {
+      headers.append("set-cookie", cookie);
+    }
+    const before = cookiesNamed(
+      headers.getSetCookie(),
+      "__Secure-authjs.session-token",
+    );
+    expect(before).toHaveLength(2);
+    expect(before.every((c) => c.includes("Max-Age=0"))).toBe(true);
+
+    const bag = new ResponseCookies(headers);
+    const session = bag.getAll().filter((c) => c.name === "__Secure-authjs.session-token");
+    expect(session).toHaveLength(1);
+    expect(session[0]?.maxAge).toBeUndefined();
   });
 
   it("emits host-only Max-Age=0 deletions only when Domain is unset", () => {
@@ -397,6 +436,17 @@ describe("isAuthTransitionPath", () => {
     expect(isAuthTransitionPath("/api/auth/signout")).toBe(true);
     expect(isAuthTransitionPath("/api/auth/signin")).toBe(true);
     expect(isAuthTransitionPath("/api/auth/session")).toBe(false);
+  });
+});
+
+describe("isSignOutClearingPath", () => {
+  it("matches the four-app sign-out-everywhere routes only", () => {
+    expect(isSignOutClearingPath("/api/signout-all")).toBe(true);
+    expect(isSignOutClearingPath("/api/auth/signout-all")).toBe(true);
+    expect(isSignOutClearingPath("/api/auth/signout-chain")).toBe(true);
+    expect(isSignOutClearingPath("/api/auth/signout")).toBe(false);
+    expect(isSignOutClearingPath("/api/auth/session")).toBe(false);
+    expect(isSignOutClearingPath("/api/health")).toBe(false);
   });
 });
 

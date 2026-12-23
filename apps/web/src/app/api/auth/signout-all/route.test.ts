@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const signOut = vi.fn(async () => ({ redirect: "/" }));
+const signOut = vi.fn(async () => {
+  throw new Error("signOut mutates Next cookies() and collapses Set-Cookie");
+});
 vi.mock("@/auth", () => ({ signOut: (...args: unknown[]) => signOut(...(args as [])) }));
 
 import { verifyChain } from "@/lib/signout-chain";
@@ -43,7 +45,7 @@ describe("POST /api/auth/signout-all (hub)", () => {
   it("signs out here, then hands off to www's hop with a signed token", async () => {
     const res = await post({ origin: OWN });
     expect(res.status).toBe(303);
-    expect(signOut).toHaveBeenCalledWith({ redirect: false });
+    expect(signOut).not.toHaveBeenCalled();
     const loc = new URL(res.headers.get("location") ?? "");
     expect(loc.origin).toBe(SITES.COMMUNITY_SITE_URL);
     expect(loc.pathname).toBe("/api/auth/signout-chain");
@@ -57,7 +59,7 @@ describe("POST /api/auth/signout-all (hub)", () => {
     delete process.env.AUTH_SECRET;
     const res = await post({ origin: OWN });
     expect(res.status).toBe(303);
-    expect(signOut).toHaveBeenCalledOnce();
+    expect(signOut).not.toHaveBeenCalled();
     expect(res.headers.get("location")).toBe("/login");
   });
 
@@ -88,10 +90,22 @@ describe("POST /api/auth/signout-all (hub)", () => {
       "authjs.callback-url",
     ]) {
       const named = cookies.filter((c) => c.split("=", 1)[0] === name);
-      expect(named.some((c) => c.includes("Max-Age=0") && /Domain=\.strictlyjayers\.com/i.test(c))).toBe(
-        true,
-      );
-      expect(named.some((c) => c.includes("Max-Age=0") && !/domain=/i.test(c))).toBe(true);
+      expect(
+        named.some(
+          (c) =>
+            c.includes("Max-Age=0") &&
+            c.includes("Expires=Thu, 01 Jan 1970 00:00:00 GMT") &&
+            /Domain=\.strictlyjayers\.com/i.test(c),
+        ),
+      ).toBe(true);
+      expect(
+        named.some(
+          (c) =>
+            c.includes("Max-Age=0") &&
+            c.includes("Expires=Thu, 01 Jan 1970 00:00:00 GMT") &&
+            !/domain=/i.test(c),
+        ),
+      ).toBe(true);
     }
   });
 

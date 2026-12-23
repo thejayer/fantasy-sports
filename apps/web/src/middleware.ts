@@ -1,13 +1,15 @@
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
 import { authConfig } from "@/auth.config";
+import { isSignOutClearingPath } from "@/lib/auth-cookies";
 import { unauthenticatedLoginUrl } from "@/lib/auth-redirect";
 import { isPublicMetadataPath } from "@/lib/public-metadata";
 
 const { auth } = NextAuth(authConfig);
 
-export default auth((req) => {
+const withAuth = auth((req) => {
   const { pathname, search } = req.nextUrl;
   const isLogin = pathname.startsWith("/login");
   const isAuthApi = pathname.startsWith("/api/auth");
@@ -38,6 +40,13 @@ export default auth((req) => {
 
   return NextResponse.next();
 });
+
+export default function middleware(request: NextRequest) {
+  if (isSignOutClearingPath(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
+  return withAuth(request, { params: Promise.resolve({}) });
+}
 
 export const config = {
   matcher: [

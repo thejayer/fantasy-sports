@@ -1,4 +1,3 @@
-import { signOut } from "@/auth";
 import { appendAuthCookieDeletions } from "@/lib/auth-cookies";
 import { startChain } from "@/lib/signout-chain";
 import { signoutSiteUrls } from "@/lib/signout-sites";
@@ -9,6 +8,9 @@ import { signoutSiteUrls } from "@/lib/signout-sites";
  * image on another page can never sign anyone out. Signs this site out first,
  * then hands the browser to the next sign-out hop (www first), which ends on
  * the www /signed-out page. See lib/signout-chain.ts.
+ *
+ * JWT sessions: do not call Auth.js signOut() here. It only cookies().set(),
+ * and Next 16.4.6 finalizeResponse then collapses dual Set-Cookie deletions.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,9 +22,7 @@ export async function POST(request: Request): Promise<Response> {
       self: "vibe",
       secret: process.env.AUTH_SECRET,
       urls: signoutSiteUrls(),
-      signOutLocal: async () => {
-        await signOut({ redirect: false });
-      },
+      signOutLocal: async () => undefined,
       localLanding: "/login",
     }),
   );
