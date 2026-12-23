@@ -55,6 +55,11 @@ function post(
       maxHits: 20,
       maxKeys: 32,
     }),
+    instanceStore: createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 20,
+      maxKeys: 1,
+    }),
   });
 }
 
@@ -131,6 +136,11 @@ describe("POST /api/access-request", () => {
       maxHits: 1,
       maxKeys: 8,
     });
+    const instanceStore = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 20,
+      maxKeys: 1,
+    });
     const requestFor = (email: string) =>
       new Request(`${SITE}/api/access-request`, {
         method: "POST",
@@ -142,6 +152,7 @@ describe("POST /api/access-request", () => {
       sendMail: sendMail as SendAccessRequestMail,
       ipStore,
       emailStore,
+      instanceStore,
     });
     expect(first.status).toBe(202);
     const second = await handleAccessRequest(requestFor("ada@sj.com"), {
@@ -149,9 +160,57 @@ describe("POST /api/access-request", () => {
       sendMail: sendMail as SendAccessRequestMail,
       ipStore,
       emailStore,
+      instanceStore,
     });
     expect(second.status).toBe(429);
     expect(Number(second.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+    expect(sendMail).toHaveBeenCalledOnce();
+  });
+
+  it("shares the IP bucket across spoofed leftmost X-Forwarded-For hops", async () => {
+    const sendMail = mockSend();
+    const ipStore = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 1,
+      maxKeys: 8,
+    });
+    const emailStore = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 8,
+      maxKeys: 8,
+    });
+    const instanceStore = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 20,
+      maxKeys: 1,
+    });
+    const requestFor = (xff: string, email: string) =>
+      new Request(`${SITE}/api/access-request`, {
+        method: "POST",
+        headers: {
+          origin: SITE,
+          "content-type": "application/json",
+          "x-forwarded-for": xff,
+        },
+        body: JSON.stringify({ ...FIELDS, email }),
+      });
+    const deps = {
+      env: VALID_ENV,
+      sendMail: sendMail as SendAccessRequestMail,
+      ipStore,
+      emailStore,
+      instanceStore,
+    };
+    const first = await handleAccessRequest(
+      requestFor("203.0.113.9, 198.51.100.7", "ada@sj.com"),
+      deps,
+    );
+    expect(first.status).toBe(202);
+    const spoofed = await handleAccessRequest(
+      requestFor("192.0.2.1, 198.51.100.7", "bob@sj.com"),
+      deps,
+    );
+    expect(spoofed.status).toBe(429);
     expect(sendMail).toHaveBeenCalledOnce();
   });
 

@@ -33,6 +33,15 @@ export const ACCESS_REQUEST_EMAIL_LIMIT: RateLimitOptions = {
   maxKeys: 2048,
 };
 
+/** Caps SMTP sends on this process even if IP/email keys are rotated. */
+export const ACCESS_REQUEST_INSTANCE_LIMIT: RateLimitOptions = {
+  windowMs: 10 * 60 * 1000,
+  maxHits: 20,
+  maxKeys: 1,
+};
+
+export const INSTANCE_RATE_KEY = "instance";
+
 export function createSlidingWindowLimiter(
   options: RateLimitOptions,
 ): RateLimitStore {
@@ -79,22 +88,37 @@ export function createSlidingWindowLimiter(
 
 const defaultIpStore = createSlidingWindowLimiter(ACCESS_REQUEST_IP_LIMIT);
 const defaultEmailStore = createSlidingWindowLimiter(ACCESS_REQUEST_EMAIL_LIMIT);
+const defaultInstanceStore = createSlidingWindowLimiter(
+  ACCESS_REQUEST_INSTANCE_LIMIT,
+);
 
 export function defaultAccessRequestRateStores(): {
   ip: RateLimitStore;
   email: RateLimitStore;
+  instance: RateLimitStore;
 } {
-  return { ip: defaultIpStore, email: defaultEmailStore };
+  return {
+    ip: defaultIpStore,
+    email: defaultEmailStore,
+    instance: defaultInstanceStore,
+  };
 }
 
+/**
+ * Cloud Run / GCLB append the connecting address on the **right** of
+ * X-Forwarded-For. The leftmost hop (and X-Real-IP) are client-controlled, so
+ * they are not used as throttle keys. Missing XFF shares `ip:unknown`.
+ */
 export function clientIpKey(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return `ip:${first.slice(0, 64)}`;
+    const hops = forwarded
+      .split(",")
+      .map((hop) => hop.trim())
+      .filter(Boolean);
+    const last = hops[hops.length - 1];
+    if (last) return `ip:${last.slice(0, 64)}`;
   }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return `ip:${realIp.slice(0, 64)}`;
   return "ip:unknown";
 }
 
@@ -104,14 +128,18 @@ export function takeAccessRequestSlots(args: {
   now?: number;
   ipStore?: RateLimitStore;
   emailStore?: RateLimitStore;
+  instanceStore?: RateLimitStore;
 }): RateLimitResult {
   const now = args.now ?? Date.now();
   const ipStore = args.ipStore ?? defaultIpStore;
   const emailStore = args.emailStore ?? defaultEmailStore;
+  const instanceStore = args.instanceStore ?? defaultInstanceStore;
+  const instance = instanceStore.take(INSTANCE_RATE_KEY, now);
   const ip = ipStore.take(args.ipKey, now);
   const email = emailStore.take(args.emailKey, now);
-  if (ip.ok && email.ok) return { ok: true };
+  if (instance.ok && ip.ok && email.ok) return { ok: true };
   const wait = Math.max(
+    instance.ok ? 0 : instance.retryAfterSec,
     ip.ok ? 0 : ip.retryAfterSec,
     email.ok ? 0 : email.retryAfterSec,
   );

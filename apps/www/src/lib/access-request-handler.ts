@@ -28,6 +28,7 @@ export type AccessRequestDeps = {
   sendMail?: SendAccessRequestMail;
   ipStore?: RateLimitStore;
   emailStore?: RateLimitStore;
+  instanceStore?: RateLimitStore;
 };
 
 function json(
@@ -91,6 +92,7 @@ export async function handleAccessRequest(
     now: deps.now,
     ipStore: deps.ipStore ?? stores.ip,
     emailStore: deps.emailStore ?? stores.email,
+    instanceStore: deps.instanceStore ?? stores.instance,
   });
   if (!limited.ok) {
     logStatus("rate-limited");

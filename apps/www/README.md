@@ -224,4 +224,5 @@ and mounts `gs://<GCS_BUCKET>` **read-only** at
 Access-request SMTP is fail-closed: unset/invalid config returns a generic
 `503`. Create the Secret Manager names above, then add them to
 `--set-secrets` on `sj-www` (see [PORTAL.md](../../PORTAL.md#request-access-agentmail-smtp)).
-Do not commit addresses or passwords. Throttle is per-instance in-memory.
+Do not commit addresses or passwords. Throttle is per-instance in-memory
+(rightmost `X-Forwarded-For` hop + per-email + process-wide cap).

@@ -15,6 +15,7 @@ import {
 } from "./access-request";
 import {
   ACCESS_REQUEST_EMAIL_LIMIT,
+  ACCESS_REQUEST_INSTANCE_LIMIT,
   clientIpKey,
   createSlidingWindowLimiter,
   takeAccessRequestSlots,
@@ -184,12 +185,18 @@ describe("sliding-window rate limit", () => {
       maxHits: 1,
       windowMs: 60_000,
     });
+    const instance = createSlidingWindowLimiter({
+      ...ACCESS_REQUEST_INSTANCE_LIMIT,
+      maxHits: 20,
+      windowMs: 60_000,
+    });
     const first = takeAccessRequestSlots({
       ipKey: "ip:1.1.1.1",
       emailKey: "email:ada@sj.com",
       now: 5_000,
       ipStore: ip,
       emailStore: email,
+      instanceStore: instance,
     });
     expect(first.ok).toBe(true);
     const second = takeAccessRequestSlots({
@@ -198,16 +205,68 @@ describe("sliding-window rate limit", () => {
       now: 5_001,
       ipStore: ip,
       emailStore: email,
+      instanceStore: instance,
     });
     expect(second.ok).toBe(false);
     if (second.ok) return;
     expect(second.retryAfterSec).toBeGreaterThanOrEqual(1);
   });
 
-  it("reads the first X-Forwarded-For hop", () => {
-    const req = new Request("https://example.com/api/access-request", {
-      headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" },
+  it("keys IP throttle on the rightmost X-Forwarded-For hop", () => {
+    const spoofed = new Request("https://example.com/api/access-request", {
+      headers: { "x-forwarded-for": "203.0.113.9, 198.51.100.7" },
     });
-    expect(clientIpKey(req)).toBe("ip:203.0.113.9");
+    expect(clientIpKey(spoofed)).toBe("ip:198.51.100.7");
+    const realIpOnly = new Request("https://example.com/api/access-request", {
+      headers: { "x-real-ip": "203.0.113.9" },
+    });
+    expect(clientIpKey(realIpOnly)).toBe("ip:unknown");
+  });
+
+  it("caps the whole instance even when IP and email keys rotate", () => {
+    const ip = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 50,
+      maxKeys: 50,
+    });
+    const email = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 50,
+      maxKeys: 50,
+    });
+    const instance = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 2,
+      maxKeys: 1,
+    });
+    expect(
+      takeAccessRequestSlots({
+        ipKey: "ip:1",
+        emailKey: "email:a@sj.com",
+        now: 1,
+        ipStore: ip,
+        emailStore: email,
+        instanceStore: instance,
+      }).ok,
+    ).toBe(true);
+    expect(
+      takeAccessRequestSlots({
+        ipKey: "ip:2",
+        emailKey: "email:b@sj.com",
+        now: 2,
+        ipStore: ip,
+        emailStore: email,
+        instanceStore: instance,
+      }).ok,
+    ).toBe(true);
+    const blocked = takeAccessRequestSlots({
+      ipKey: "ip:3",
+      emailKey: "email:c@sj.com",
+      now: 3,
+      ipStore: ip,
+      emailStore: email,
+      instanceStore: instance,
+    });
+    expect(blocked.ok).toBe(false);
   });
 });

@@ -273,6 +273,10 @@ The requester address is never used as `From`; it is in the body and as
 same generic `202` confirmation and sends nothing.
 
 Throttle is an in-memory sliding window **per Cloud Run instance** (bounded
-map). It is not a global quota — extra instances each have their own bucket.
-Vercel previews need the same env vars or the form returns `503`. Outbound
-SMTP is blocked in CI / this VM; unit tests inject a mock transport.
+map): per connecting IP, per email, and a process-wide cap so rotating
+identities cannot flood SMTP. IP keys use the **rightmost** `X-Forwarded-For`
+hop (Cloud Run / GCLB append the connecting address; the leftmost hop and
+`X-Real-IP` are client-controlled). It is not a global quota — extra
+instances each have their own bucket. Vercel previews need the same env vars
+or the form returns `503`. Outbound SMTP is blocked in CI / this VM; unit
+tests inject a mock transport.
