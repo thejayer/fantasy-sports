@@ -32,8 +32,25 @@ describe("isPublicUnauthenticatedPath", () => {
       "/icon",
       "/apple-icon",
       "/fonts/Archivo-latin-400.woff2",
+      "/jayer-technologies-logo.png",
     ]) {
       expect(isPublicUnauthenticatedPath(path)).toBe(true);
+    }
+  });
+
+  it("allowlists only the exact Jayer Technologies logo path", () => {
+    expect(isPublicUnauthenticatedPath("/jayer-technologies-logo.png")).toBe(
+      true,
+    );
+    for (const path of [
+      "/jayer-technologies-logo.png/",
+      "/jayer-technologies-logo.pngx",
+      "/Jayer-technologies-logo.png",
+      "/jayer-technologies-logo.jpg",
+      "/public/jayer-technologies-logo.png",
+      "/nope.png",
+    ]) {
+      expect(isPublicUnauthenticatedPath(path)).toBe(false);
     }
   });
 

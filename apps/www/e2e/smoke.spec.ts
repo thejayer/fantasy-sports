@@ -34,8 +34,13 @@ test.describe("portal lockdown", () => {
 
   test("login is a focused auth surface", async ({ page }) => {
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Sign in to Strictly Jayers" }),
+    ).toBeVisible();
     await expect(page.locator(".login-aside-mark")).toHaveText("SJ");
+    await expect(page.getByText("Strictly Jayers").first()).toBeVisible();
+    await expect(page.getByRole("img", { name: "Jayer Technologies" })).toBeVisible();
+    await expect(page.locator('img[src="/jayer-technologies-logo.png"]')).toBeVisible();
     await expect(page.locator(".login-secondary")).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Request access" })).toBeVisible();
     await expect(page.getByRole("navigation")).toHaveCount(0);
@@ -61,9 +66,7 @@ test.describe("portal lockdown", () => {
     await page.getByRole("button", { name: "Request access" }).click();
     await page.getByLabel("Name").fill("Ada");
     await page.getByLabel("Email").fill("ada@sj.com");
-    await page.getByLabel("How you know the league").fill(
-      "I play in the group chat.",
-    );
+    await page.getByLabel("Note").fill("I play in the group chat.");
     await page.getByRole("button", { name: "Send request" }).click();
     const confirmation = page.getByRole("status");
     await expect(confirmation).toHaveText(
@@ -119,6 +122,20 @@ test.describe("portal lockdown", () => {
       expect(res.status()).toBe(307);
       expect(res.headers()["location"]).toMatch(/\/login/);
     }
+  });
+
+  test("login brand logo is public; other pngs stay gated", async ({
+    request,
+  }) => {
+    const logo = await request.get("/jayer-technologies-logo.png", {
+      maxRedirects: 0,
+    });
+    expect(logo.status()).toBe(200);
+    expect(logo.headers()["content-type"]).toMatch(/image\/png/);
+
+    const nope = await request.get("/nope.png", { maxRedirects: 0 });
+    expect(nope.status()).toBe(307);
+    expect(nope.headers()["location"]).toMatch(/\/login/);
   });
 
   test("member portraits and the hero image are gated", async ({ request }) => {

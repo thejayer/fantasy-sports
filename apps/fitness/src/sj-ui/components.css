@@ -740,7 +740,11 @@ textarea,
   color: var(--sj-text);
 }
 
-/* Auth — Variant-style centered column */
+/* Auth — Variant-style centered column (hub, fitness, vibe).
+   Apex (`apps/www`) owns a split atmospheric login in
+   `apps/www/src/app/login.css`, imported after this file so it wins
+   the cascade. Do not raise specificity here to hide `.login-aside`
+   on www — that would re-break the portal login. */
 .login-page {
   min-height: 100vh;
   display: grid;

@@ -11,6 +11,9 @@ describe("portal chrome after Phase E audit", () => {
     expect(existsSync(path.join(APP_DIR, "icon.tsx"))).toBe(true);
     expect(existsSync(path.join(APP_DIR, "apple-icon.tsx"))).toBe(true);
     expect(existsSync(path.join(WWW_ROOT, "public/favicon.ico"))).toBe(true);
+    expect(
+      existsSync(path.join(WWW_ROOT, "public/jayer-technologies-logo.png")),
+    ).toBe(true);
     expect(existsSync(path.join(WWW_ROOT, "public/hero-atmosphere.jpg"))).toBe(
       false,
     );
