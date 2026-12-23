@@ -160,6 +160,9 @@ export function assertUniqueProfileHandle(
 }
 
 export function validateImageUrl(raw: string): string {
+  if (/[\r\n]/.test(raw)) {
+    throw new Error("image URL must not contain control characters");
+  }
   const url = raw.trim();
   if (!url) return "";
   if (url.length > IMAGE_URL_MAX) {
@@ -167,6 +170,9 @@ export function validateImageUrl(raw: string): string {
   }
   if (!/^https:\/\//i.test(url)) {
     throw new Error("image URL must be https");
+  }
+  if (/[\u0000-\u001f\u007f]/.test(url)) {
+    throw new Error("image URL must not contain control characters");
   }
   return url;
 }

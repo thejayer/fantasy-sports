@@ -28,6 +28,9 @@ describe("profile-members", () => {
       "https://cdn.example/a.png",
     );
     expect(() => validateImageUrl("http://cdn.example/a.png")).toThrow(/https/);
+    expect(() =>
+      validateImageUrl("https://cdn.example/a.png\r\nX-Injected: 1"),
+    ).toThrow(/control characters/);
     expect(validateImageUrl("")).toBe("");
   });
 

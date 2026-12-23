@@ -237,6 +237,9 @@ describe("hub-members", () => {
     expect(() => validateImageUrl("http://insecure.example/a.png")).toThrow(
       /https/,
     );
+    expect(() =>
+      validateImageUrl("https://lh3.googleusercontent.com/a/x\r\nX-Injected: 1"),
+    ).toThrow(/control characters/);
 
     const file = setMemberImageUrl(
       emptyMembersFile(),

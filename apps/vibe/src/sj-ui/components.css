@@ -1475,6 +1475,10 @@ textarea,
     display: none;
   }
 
+  .sj-side {
+    --sj-side-row: 44px;
+  }
+
   .sj-side .sj-side-item,
   .sj-side .sj-side-nav > *,
   .sj-side .sj-side-nav > a,

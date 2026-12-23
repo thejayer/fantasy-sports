@@ -4076,8 +4076,8 @@ body.dark .topbar {
   margin: 0;
   background: transparent;
   border-bottom: 0;
-  padding-left: var(--sj-space-3, 12px);
-  padding-right: var(--sj-space-3, 12px);
+  padding-left: 8px;
+  padding-right: 8px;
 }
 
 .app-shell .content {

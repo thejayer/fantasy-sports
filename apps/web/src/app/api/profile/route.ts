@@ -16,6 +16,8 @@ import {
   validateImageUrl,
 } from "@/lib/hub-members";
 import { updateHubMembers } from "@/lib/hub-members-store";
+import { isSameOriginRequest } from "@/lib/signout-chain";
+import { getHubSiteConfig } from "@/lib/site";
 import { getViewer } from "@/lib/viewer";
 import { requireSession, devBypassEnabled } from "@/lib/session";
 
@@ -42,7 +44,33 @@ function parseProfileBody(raw: unknown): Body | null {
   return body;
 }
 
+function contentTypeIsJson(contentType: string | null): boolean {
+  if (!contentType) return false;
+  const type = contentType.split(";")[0]?.trim().toLowerCase();
+  return type === "application/json";
+}
+
+function profileOriginAllowed(request: Request): boolean {
+  const { siteUrl, communitySiteUrl } = getHubSiteConfig();
+  // Browser calls on the hub, plus the www GCS proxy which forwards the
+  // community Origin (Vercel → hub is a new server fetch).
+  return (
+    isSameOriginRequest(request, siteUrl) ||
+    isSameOriginRequest(request, communitySiteUrl)
+  );
+}
+
 export async function PATCH(request: Request) {
+  if (!profileOriginAllowed(request)) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+  if (!contentTypeIsJson(request.headers.get("content-type"))) {
+    return NextResponse.json(
+      { error: "unsupported media type" },
+      { status: 415 },
+    );
+  }
+
   await requireSession();
   const viewer = await getViewer();
   if (!viewer.email) {

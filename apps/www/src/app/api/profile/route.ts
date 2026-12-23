@@ -6,6 +6,7 @@
 
 import { NextResponse } from "next/server";
 
+import { contentTypeIsJson } from "@/lib/access-request";
 import { dataSourceMode } from "@/lib/data-source";
 import { updateHubMembers } from "@/lib/members-store";
 import {
@@ -19,6 +20,7 @@ import {
   validateImageUrl,
 } from "@/lib/profile-members";
 import { getBetsActor, devBypassEnabled } from "@/lib/session";
+import { isSameOriginRequest } from "@/lib/signout-chain";
 import { getSiteConfig } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -44,14 +46,20 @@ function parseProfileBody(raw: unknown): Body | null {
 }
 
 async function proxyToHub(request: Request): Promise<Response> {
-  const { fantasyHubUrl } = getSiteConfig();
+  const { fantasyHubUrl, siteUrl } = getSiteConfig();
   const cookie = request.headers.get("cookie") ?? "";
   const body = await request.text();
+  // Browser Origin already passed www's same-origin check. Forward it so
+  // hub can allow communitySiteUrl (Vercel → Cloud Run is a new fetch, so
+  // it would otherwise have neither Origin nor Sec-Fetch-Site). Fall back
+  // to this site's URL when the browser omitted Origin (Sec-Fetch-Site).
+  const origin = request.headers.get("origin")?.trim() || siteUrl;
   const res = await fetch(`${fantasyHubUrl}/api/profile`, {
     method: "PATCH",
     headers: {
       "content-type": "application/json",
       cookie,
+      origin,
     },
     body,
     redirect: "manual",
@@ -66,6 +74,17 @@ async function proxyToHub(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request) {
+  const { siteUrl } = getSiteConfig();
+  if (!isSameOriginRequest(request, siteUrl)) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+  if (!contentTypeIsJson(request.headers.get("content-type"))) {
+    return NextResponse.json(
+      { error: "unsupported media type" },
+      { status: 415 },
+    );
+  }
+
   if (dataSourceMode() === "gcs") {
     return proxyToHub(request);
   }
