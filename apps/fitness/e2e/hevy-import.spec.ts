@@ -10,8 +10,7 @@ test.describe("Hevy CSV import", () => {
       timeout: 15_000,
     });
 
-    await page.locator("#navMoreToggle").click();
-    await page.getByRole("navigation", { name: "App sections" }).getByRole("button", {
+    await page.getByRole("navigation", { name: "Fitness" }).getByRole("button", {
       name: "Profile",
     }).click();
     await expect(page.locator("#profile")).toBeVisible();
@@ -60,8 +59,7 @@ test.describe("Hevy CSV import", () => {
       })
       .toBe(2);
 
-    await page.locator("#navMoreToggle").click();
-    await page.getByRole("navigation", { name: "App sections" }).getByRole("button", {
+    await page.getByRole("navigation", { name: "Fitness" }).getByRole("button", {
       name: "Profile",
     }).click();
     await expect(page.locator("#profile")).toBeVisible();
