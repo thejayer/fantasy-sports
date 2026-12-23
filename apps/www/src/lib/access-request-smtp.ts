@@ -26,11 +26,18 @@ export type SmtpConfig = {
   to: string;
 };
 
+export const SMTP_CONNECTION_TIMEOUT_MS = 10_000;
+export const SMTP_GREETING_TIMEOUT_MS = 10_000;
+export const SMTP_SOCKET_TIMEOUT_MS = 20_000;
+
 export type SmtpTransportOptions = {
   host: string;
   port: number;
   secure: boolean;
   requireTLS: boolean;
+  connectionTimeout: number;
+  greetingTimeout: number;
+  socketTimeout: number;
   auth: { user: string; pass: string };
 };
 
@@ -107,6 +114,9 @@ export function smtpTransportOptions(config: SmtpConfig): SmtpTransportOptions {
     port: config.port,
     secure: implicitTls,
     requireTLS: !implicitTls,
+    connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
+    greetingTimeout: SMTP_GREETING_TIMEOUT_MS,
+    socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
     auth: { user: config.user, pass: config.pass },
   };
 }

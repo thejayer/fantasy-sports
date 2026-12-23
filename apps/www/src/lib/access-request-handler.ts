@@ -75,20 +75,18 @@ export async function handleAccessRequest(
     return json(parsed.status, { ok: false, error: "invalid" });
   }
 
-  if (isHoneypotFilled(parsed.value[HONEYPOT_FIELD])) {
-    logStatus("dropped");
-    return accepted();
-  }
-
+  const honeypot = isHoneypotFilled(parsed.value[HONEYPOT_FIELD]);
   const validated = validateAccessRequestFields(parsed.value);
-  if (!validated.ok) {
+  if (!honeypot && !validated.ok) {
     return json(400, { ok: false, error: "invalid", fields: validated.fields });
   }
 
   const stores = defaultAccessRequestRateStores();
   const limited = takeAccessRequestSlots({
     ipKey: clientIpKey(request),
-    emailKey: `email:${validated.value.email}`,
+    emailKey: validated.ok
+      ? `email:${validated.value.email}`
+      : "email:dropped",
     now: deps.now,
     ipStore: deps.ipStore ?? stores.ip,
     emailStore: deps.emailStore ?? stores.email,
@@ -111,6 +109,14 @@ export async function handleAccessRequest(
       error: "unavailable",
       message: ACCESS_REQUEST_UNAVAILABLE,
     });
+  }
+
+  if (honeypot) {
+    logStatus("dropped");
+    return accepted();
+  }
+  if (!validated.ok) {
+    return json(400, { ok: false, error: "invalid", fields: validated.fields });
   }
 
   const send = deps.sendMail ?? createSendAccessRequestMail(smtp.config);

@@ -39,7 +39,7 @@ describe("isPublicUnauthenticatedPath", () => {
   it("allows POST /api/access-request and not other methods", () => {
     expect(isAccessRequestPath("/api/access-request")).toBe(true);
     expect(isAccessRequestPath("/api/access-request/extra")).toBe(false);
-    expect(isPublicUnauthenticatedPath("/api/access-request")).toBe(true);
+    expect(isPublicUnauthenticatedPath("/api/access-request")).toBe(false);
     expect(isPublicUnauthenticatedPath("/api/access-request", "POST")).toBe(
       true,
     );

@@ -117,21 +117,72 @@ export type ParsedAccessRequestBody =
   | { ok: true; value: Record<string, unknown> }
   | { ok: false; status: 400 | 413 | 415 };
 
+/** True when Content-Length is a number larger than the byte cap. */
+export function declaredContentLengthOverCap(headers: Headers): boolean {
+  const raw = headers.get("content-length")?.trim() ?? "";
+  if (!/^[0-9]+$/.test(raw)) return false;
+  return Number(raw) > MAX_BODY_BYTES;
+}
+
+async function readBodyCapped(
+  request: Request,
+): Promise<{ ok: true; raw: string } | { ok: false; status: 400 | 413 }> {
+  if (declaredContentLengthOverCap(request.headers)) {
+    return { ok: false, status: 413 };
+  }
+  const body = request.body;
+  if (!body) {
+    try {
+      const fallback = await request.text();
+      const bytes = new TextEncoder().encode(fallback);
+      if (bytes.byteLength > MAX_BODY_BYTES) {
+        return { ok: false, status: 413 };
+      }
+      return { ok: true, raw: fallback };
+    } catch {
+      return { ok: false, status: 400 };
+    }
+  }
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      if (total + value.byteLength > MAX_BODY_BYTES) {
+        try {
+          await reader.cancel();
+        } catch {
+          /* already closed */
+        }
+        return { ok: false, status: 413 };
+      }
+      total += value.byteLength;
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, status: 400 };
+  }
+  const buf = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    buf.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, raw: new TextDecoder().decode(buf) };
+}
+
 export async function parseAccessRequestJson(
   request: Request,
 ): Promise<ParsedAccessRequestBody> {
   if (!contentTypeIsJson(request.headers.get("content-type"))) {
     return { ok: false, status: 415 };
   }
-  let raw: string;
-  try {
-    raw = await request.text();
-  } catch {
-    return { ok: false, status: 400 };
-  }
-  if (raw.length > MAX_BODY_BYTES) {
-    return { ok: false, status: 413 };
-  }
+  const read = await readBodyCapped(request);
+  if (!read.ok) return read;
+  const raw = read.raw;
   if (!raw.trim()) {
     return { ok: false, status: 400 };
   }

@@ -12,6 +12,9 @@ declare module "nodemailer" {
     port: number;
     secure?: boolean;
     requireTLS?: boolean;
+    connectionTimeout?: number;
+    greetingTimeout?: number;
+    socketTimeout?: number;
     auth?: { user: string; pass: string };
   };
 

@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ACCESS_REQUEST_SUBJECT } from "./access-request";
 import {
+  SMTP_CONNECTION_TIMEOUT_MS,
   SMTP_ENV_KEYS,
+  SMTP_GREETING_TIMEOUT_MS,
+  SMTP_SOCKET_TIMEOUT_MS,
   buildAccessRequestMail,
   createSendAccessRequestMail,
   readSmtpConfig,
@@ -66,6 +69,9 @@ describe("smtpTransportOptions", () => {
     });
     expect(implicit.secure).toBe(true);
     expect(implicit.requireTLS).toBe(false);
+    expect(implicit.connectionTimeout).toBe(SMTP_CONNECTION_TIMEOUT_MS);
+    expect(implicit.greetingTimeout).toBe(SMTP_GREETING_TIMEOUT_MS);
+    expect(implicit.socketTimeout).toBe(SMTP_SOCKET_TIMEOUT_MS);
 
     const starttls = smtpTransportOptions({
       host: "smtp.agentmail.to",

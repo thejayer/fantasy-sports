@@ -55,7 +55,7 @@ export function isPublicUnauthenticatedPath(
   method?: string,
 ): boolean {
   if (isAccessRequestPath(pathname)) {
-    return method === undefined || method.toUpperCase() === "POST";
+    return method?.toUpperCase() === "POST";
   }
   if (isAuthSurfacePath(pathname)) return true;
   if (pathname === "/api/health") return true;

@@ -58,10 +58,18 @@ export function createSlidingWindowLimiter(
     hits.set(key, timestamps);
   }
 
-  function evictOldestIfNeeded(key: string): void {
-    if (hits.has(key) || hits.size < maxKeys) return;
-    const oldest = hits.keys().next().value;
-    if (oldest !== undefined) hits.delete(oldest);
+  function dropExpired(now: number): void {
+    for (const [existing, timestamps] of hits) {
+      const kept = prune(timestamps, now);
+      if (kept.length === 0) hits.delete(existing);
+      else hits.set(existing, kept);
+    }
+  }
+
+  function canAdmit(key: string, now: number): boolean {
+    if (hits.has(key) || hits.size < maxKeys) return true;
+    dropExpired(now);
+    return hits.has(key) || hits.size < maxKeys;
   }
 
   return {
@@ -75,7 +83,9 @@ export function createSlidingWindowLimiter(
         touch(key, pruned);
         return { ok: false, retryAfterSec };
       }
-      evictOldestIfNeeded(key);
+      if (!canAdmit(key, now)) {
+        return { ok: false, retryAfterSec: Math.max(1, Math.ceil(windowMs / 1000)) };
+      }
       pruned.push(now);
       touch(key, pruned);
       return { ok: true };

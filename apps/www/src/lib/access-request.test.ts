@@ -7,6 +7,7 @@ import {
   MAX_NOTE_LENGTH,
   containsHeaderUnsafe,
   contentTypeIsJson,
+  declaredContentLengthOverCap,
   formatAccessRequestBody,
   isHoneypotFilled,
   parseAccessRequestJson,
@@ -119,6 +120,44 @@ describe("parseAccessRequestJson", () => {
     expect(result).toEqual({ ok: false, status: 413 });
   });
 
+  it("rejects a declared Content-Length over the byte cap", () => {
+    expect(
+      declaredContentLengthOverCap(
+        new Headers({ "content-length": String(MAX_BODY_BYTES + 1) }),
+      ),
+    ).toBe(true);
+    expect(
+      declaredContentLengthOverCap(
+        new Headers({ "content-length": String(MAX_BODY_BYTES) }),
+      ),
+    ).toBe(false);
+  });
+
+  it("aborts a chunked oversize body without pulling the rest", async () => {
+    let pulls = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        if (pulls > 40) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(new Uint8Array(64 * 1024).fill(120));
+      },
+    });
+    const init = {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+      duplex: "half",
+    };
+    const result = await parseAccessRequestJson(
+      new Request("https://example.com/api/access-request", init as RequestInit),
+    );
+    expect(result).toEqual({ ok: false, status: 413 });
+    expect(pulls).toBeLessThan(8);
+  });
+
   it("rejects invalid JSON", async () => {
     const result = await parseAccessRequestJson(
       new Request("https://example.com/api/access-request", {
@@ -170,8 +209,20 @@ describe("sliding-window rate limit", () => {
     expect(store.take("b", t0).ok).toBe(true);
     expect(store.take("c", t0).ok).toBe(true);
     expect(store.size()).toBe(3);
-    expect(store.take("d", t0).ok).toBe(true);
+    expect(store.take("d", t0).ok).toBe(false);
     expect(store.size()).toBe(3);
+  });
+
+  it("drops expired keys so a new key can enter a full map", () => {
+    const store = createSlidingWindowLimiter({
+      windowMs: 10,
+      maxHits: 2,
+      maxKeys: 2,
+    });
+    expect(store.take("a", 0).ok).toBe(true);
+    expect(store.take("b", 0).ok).toBe(true);
+    expect(store.take("c", 20).ok).toBe(true);
+    expect(store.size()).toBe(1);
   });
 
   it("throttles per IP and per email independently", () => {

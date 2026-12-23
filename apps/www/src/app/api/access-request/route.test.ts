@@ -108,6 +108,19 @@ describe("POST /api/access-request", () => {
     expect(sendMail).not.toHaveBeenCalled();
   });
 
+  it("returns 503 for a honeypot when SMTP is unconfigured", async () => {
+    const sendMail = mockSend();
+    const env: NodeJS.Dict<string> = { ...VALID_ENV };
+    delete env.SJ_SMTP_PASS;
+    const res = await post(
+      { origin: SITE },
+      { ...FIELDS, website: "https://spam.example" },
+      { env, sendMail },
+    );
+    expect(res.status).toBe(503);
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
   it("silently confirms a filled honeypot without calling SMTP", async () => {
     const sendMail = mockSend();
     const res = await post(
