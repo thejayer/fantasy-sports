@@ -52,12 +52,20 @@ test.describe("bets auth redirect", () => {
   });
 
   test("the signed-out landing page is public", async ({ page }) => {
+    const gated: string[] = [];
+    page.on("request", (req) => {
+      const pathname = new URL(req.url()).pathname;
+      if (pathname.startsWith("/people/") || pathname === "/hero-atmosphere.jpg") {
+        gated.push(pathname);
+      }
+    });
     await page.goto("/signed-out");
     await expect(page).toHaveURL(/\/signed-out/);
     await expect(
       page.getByRole("heading", { name: /signed out/i }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: /sign in again/i })).toBeVisible();
+    expect(gated).toEqual([]);
   });
 
   test("signed-out /casino redirects to sign-in", async ({ page }) => {

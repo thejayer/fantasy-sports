@@ -49,8 +49,9 @@ function withAuthSurfaceHeader(request: NextRequest): Headers {
 /**
  * Full-site allowlist. Public: login, signed-out, health, Auth.js, /api/me,
  * metadata chrome. /casino/** is gated when CASINO_URL is set (pages →
- * sign-in, assets → 401). The matcher skips image extensions, so a second
- * matcher entry pulls every /casino/** path in; the Route Handler re-checks.
+ * sign-in, assets → 401). The matcher covers image-extension paths too —
+ * `/nope.png` must hit this gate. A second matcher entry still pulls every
+ * /casino/** path in; the Route Handler re-checks.
  */
 const withSiteAuth = auth((request) => {
   const headers = withAuthSurfaceHeader(request);
@@ -81,8 +82,9 @@ export default function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2)$).*)",
-    // Image extensions are excluded above; /casino/** must still be gated.
+    // Generic icon/font assets stay public via www-gate, not by skipping
+    // middleware — image-extension 404s must still 307 to /login.
+    "/((?!_next/static|_next/image).*)",
     "/casino/:path*",
   ],
 };

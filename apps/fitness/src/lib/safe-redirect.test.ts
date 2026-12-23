@@ -45,6 +45,21 @@ describe("safeCallbackUrl", () => {
     expect(safeCallbackUrl("https://strictlyjayers.com\\@evil.test")).toBe("/");
   });
 
+  it("rejects relative paths that normalize to a protocol-relative URL", () => {
+    expect(safeCallbackUrl("/.//evil.example")).toBe("/");
+    expect(safeCallbackUrl("/%2e%2e//evil.example")).toBe("/");
+    expect(safeCallbackUrl("/..//evil.example")).toBe("/");
+    expect(safeCallbackUrl("/x/..//evil.example")).toBe("/");
+    expect(safeCallbackUrl("/\\evil.example")).toBe("/");
+  });
+
+  it("rejects non-default ports on allowlisted https hosts", () => {
+    expect(safeCallbackUrl("https://strictlyjayers.com:8443/")).toBe("/");
+    expect(safeCallbackUrl("https://strictlyjayers.com:443/")).toBe(
+      "https://strictlyjayers.com/",
+    );
+  });
+
   it("rejects non-https off localhost, and javascript / data URLs", () => {
     expect(safeCallbackUrl("http://strictlyjayers.com/bets")).toBe("/");
     expect(safeCallbackUrl("http://fantasy.strictlyjayers.com/")).toBe("/");

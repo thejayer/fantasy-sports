@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 
 import { RoomCrossLinks } from "@/components/RoomCrossLinks";
@@ -62,12 +61,14 @@ export default function PeoplePage() {
                 <li key={person.id} className="people-card">
                   <div className="people-portrait">
                     {person.photo ? (
-                      <Image
+                      // Native img so the browser hits the authenticated
+                      // Route Handler with cookies — next/image would go
+                      // through /_next/image, which the matcher skips.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
                         className="people-portrait-img"
                         src={person.photo}
                         alt=""
-                        fill
-                        sizes="(max-width: 560px) 92vw, (max-width: 900px) 44vw, 330px"
                       />
                     ) : (
                       <div className="people-monogram" aria-hidden="true">
