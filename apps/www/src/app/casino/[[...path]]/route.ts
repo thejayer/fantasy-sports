@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { emailOnAllowlist } from "@/lib/auth-gate";
 import type { CasinoMember } from "@/lib/casino-identity";
 import { proxyCasino } from "@/lib/casino-proxy";
 
@@ -18,6 +19,9 @@ async function getMember(): Promise<CasinoMember | null> {
   const session = await auth();
   if (!session) return null;
   const user = (session.user ?? {}) as CasinoMember;
+  const email =
+    typeof user.email === "string" ? user.email.trim().toLowerCase() : "";
+  if (!email || !(await emailOnAllowlist(email))) return null;
   return {
     googleSub: user.googleSub,
     id: user.id,

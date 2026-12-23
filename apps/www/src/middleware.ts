@@ -7,10 +7,14 @@ import {
   apexRedirectUrl,
   shouldRedirectWwwToApex,
 } from "@/lib/apex-host";
-import { isMembersProtectedPath } from "@/lib/bets-gate";
+import { unauthenticatedLoginUrl } from "@/lib/auth-redirect";
 import { isCasinoPath } from "@/lib/casino";
 import { casinoSignedOutResponse } from "@/lib/casino-gate";
-import { safeCallbackUrl } from "@/lib/safe-redirect";
+import {
+  applyAuthSurfaceHeader,
+  isCasinoPassthroughPath,
+  isPublicUnauthenticatedPath,
+} from "@/lib/www-gate";
 
 const { auth } = NextAuth(authConfig);
 
@@ -28,46 +32,59 @@ function apexRedirect(request: NextRequest): NextResponse | null {
   return null;
 }
 
+function loginRedirect(request: NextRequest): NextResponse {
+  const target = unauthenticatedLoginUrl({
+    origin: request.nextUrl.origin,
+    host: request.headers.get("host"),
+    pathname: request.nextUrl.pathname,
+    search: request.nextUrl.search,
+  });
+  return NextResponse.redirect(target, 307);
+}
+
+function withAuthSurfaceHeader(request: NextRequest): Headers {
+  return applyAuthSurfaceHeader(request.headers, request.nextUrl.pathname);
+}
+
 /**
- * Auth.js on /bets (and /api/bets) plus /casino/** when CASINO_URL is set.
- * Public apex routes never construct a session so sj-www stays up before
- * AUTH_SECRET is mounted. The main matcher skips image extensions, so a
- * second matcher entry pulls every /casino/** path (images included) in;
- * the casino Route Handler re-checks the session as defense in depth.
+ * Full-site allowlist. Public: login, signed-out, health, Auth.js, /api/me,
+ * metadata chrome. /casino/** is gated when CASINO_URL is set (pages →
+ * sign-in, assets → 401). The matcher covers image-extension paths too —
+ * `/nope.png` must hit this gate. A second matcher entry still pulls every
+ * /casino/** path in; the Route Handler re-checks.
  */
-const withBetsAuth = auth((request) => {
+const withSiteAuth = auth((request) => {
+  const headers = withAuthSurfaceHeader(request);
   if (process.env.AUTH_DEV_BYPASS === "1") {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers } });
+  }
+  if (isPublicUnauthenticatedPath(request.nextUrl.pathname)) {
+    return NextResponse.next({ request: { headers } });
+  }
+  if (isCasinoPassthroughPath(request.nextUrl.pathname)) {
+    return NextResponse.next({ request: { headers } });
   }
   if (!request.auth) {
     if (isCasinoPath(request.nextUrl.pathname)) {
-      // Pages redirect to sign-in; assets / API calls get a 401.
       return casinoSignedOutResponse(request, { absolute: true });
     }
-    const url = new URL("/login", request.nextUrl.origin);
-    url.searchParams.set(
-      "callbackUrl",
-      safeCallbackUrl(`${request.nextUrl.pathname}${request.nextUrl.search}`),
-    );
-    return NextResponse.redirect(url);
+    return loginRedirect(request);
   }
-  return NextResponse.next();
+  return NextResponse.next({ request: { headers } });
 });
 
 export default function middleware(request: NextRequest) {
   const redirected = apexRedirect(request);
   if (redirected) return redirected;
-  if (!isMembersProtectedPath(request.nextUrl.pathname)) {
-    return NextResponse.next();
-  }
   // next-auth types this wrapper as an App Route handler (req + ctx).
-  return withBetsAuth(request, { params: Promise.resolve({}) });
+  return withSiteAuth(request, { params: Promise.resolve({}) });
 }
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2)$).*)",
-    // Image extensions are excluded above; /casino/** must still be gated.
+    // Generic icon/font assets stay public via www-gate, not by skipping
+    // middleware — image-extension 404s must still 307 to /login.
+    "/((?!_next/static|_next/image).*)",
     "/casino/:path*",
   ],
 };

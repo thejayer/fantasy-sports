@@ -11,6 +11,18 @@ describe("portal chrome after Phase E audit", () => {
     expect(existsSync(path.join(APP_DIR, "icon.tsx"))).toBe(true);
     expect(existsSync(path.join(APP_DIR, "apple-icon.tsx"))).toBe(true);
     expect(existsSync(path.join(WWW_ROOT, "public/favicon.ico"))).toBe(true);
+    expect(existsSync(path.join(WWW_ROOT, "public/hero-atmosphere.jpg"))).toBe(
+      false,
+    );
+    expect(existsSync(path.join(WWW_ROOT, "public/people/elon.jpg"))).toBe(
+      false,
+    );
+    expect(
+      existsSync(path.join(WWW_ROOT, "content-images/people/elon.jpg")),
+    ).toBe(true);
+    expect(
+      existsSync(path.join(WWW_ROOT, "content-images/hero-atmosphere.jpg")),
+    ).toBe(true);
   });
 
   it("renders X profile cards without widgets.js embeds", () => {
@@ -62,6 +74,8 @@ describe("portal chrome after Phase E audit", () => {
       "utf8",
     );
     expect(middleware).toMatch(/"\/casino\/:path\*"/);
+    expect(middleware).not.toMatch(/svg\|png\|jpg/);
+    expect(middleware).toMatch(/_next\/static\|_next\/image/);
   });
 
   it("exposes the stable Auth.js subject so /casino can derive a member id", () => {

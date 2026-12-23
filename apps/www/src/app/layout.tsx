@@ -1,9 +1,16 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 
 import { ACCENT_INIT_SCRIPT } from "@/components/AccentPicker";
 import { AvatarMenu } from "@/components/AvatarMenu";
 import { SHARED_THEME_INIT_SCRIPT } from "@/components/SideProfile";
 import { portalCopy } from "@/lib/content";
+import { requireBetsActor } from "@/lib/session";
+import {
+  AUTH_SURFACE_HEADER,
+  PATHNAME_HEADER,
+  isAuthSurfacePath,
+} from "@/lib/www-gate";
 import { getSiteConfig } from "@/lib/site";
 import { AppSwitcher } from "@/components/AppSwitcher";
 import { SideNav } from "@/components/SideNav";
@@ -63,11 +70,19 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const incoming = await headers();
+  const authSurface =
+    incoming.get(AUTH_SURFACE_HEADER) === "1" &&
+    isAuthSurfacePath(incoming.get(PATHNAME_HEADER) ?? "");
+  if (!authSurface) {
+    await requireBetsActor();
+  }
+
   const {
     fantasyHubUrl,
     fitnessUrl,
@@ -84,6 +99,9 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: SHARED_THEME_INIT_SCRIPT }} />
       </head>
       <body className={archivo.className}>
+        {authSurface ? (
+          children
+        ) : (
         <div className="shell">
           <header className="site-header sj-side">
             <Link href="/" className="brand-mark">
@@ -127,6 +145,7 @@ export default function RootLayout({
           </header>
           {children}
         </div>
+        )}
       </body>
     </html>
   );

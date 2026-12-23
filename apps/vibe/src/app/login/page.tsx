@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 
 import { auth, signIn } from "@/auth";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
-import { getVibeSiteConfig } from "@/lib/site";
+import { emailOnAllowlist } from "@/lib/auth-gate";
 import { safeCallbackUrl } from "@/lib/safe-redirect";
 
 export const dynamic = "force-dynamic";
@@ -12,44 +12,31 @@ type Props = {
 };
 
 export default async function LoginPage({ searchParams }: Props) {
-  const session = await auth();
   const { callbackUrl: requestedCallbackUrl, error } = await searchParams;
   const callbackUrl = safeCallbackUrl(requestedCallbackUrl);
-  const { communitySiteUrl, fantasyHubUrl, fitnessUrl, discordInviteUrl } =
-    getVibeSiteConfig();
 
   if (process.env.AUTH_DEV_BYPASS === "1") {
     redirect(callbackUrl);
   }
 
-  if (session?.user) {
+  const session = await auth();
+  const email = session?.user?.email?.trim().toLowerCase();
+  if (email && (await emailOnAllowlist(email))) {
     redirect(callbackUrl);
   }
 
   return (
     <main className="login-page">
-      <header className="login-brand">
-        <a href={communitySiteUrl}>Strictly Jayers</a>
-        <nav aria-label="Strictly Jayers">
-          <a href={communitySiteUrl}>Portal</a>
-          <a href={fantasyHubUrl}>Fantasy</a>
-          <a href={fitnessUrl}>Fitness</a>
-          <span aria-current="page">Vibe</span>
-        </nav>
-      </header>
       <div className="login-shell">
         <aside className="login-aside" aria-hidden>
-          <p className="login-aside-kicker">Coded while lifting</p>
-          <p className="login-aside-mark">Vibe</p>
-          <p className="login-aside-copy">
-            Workout windows. GitHub ticks. Same Google allowlist as Fantasy.
-          </p>
+          <p className="login-aside-kicker">Strictly Jayers</p>
+          <p className="login-aside-mark">SJ</p>
+          <p className="login-aside-copy">One Google account. Every room.</p>
         </aside>
         <div className="login-panel">
-          <h1>Sign in to Vibe Split</h1>
+          <h1>Sign in</h1>
           <p className="login-copy">
-            Use the same Strictly Jayers Google allowlist — one account across
-            Fantasy, Fitness, and Vibe.
+            Continue with the Strictly Jayers Google allowlist.
           </p>
           {error ? (
             <p className="login-error">
@@ -65,26 +52,9 @@ export default async function LoginPage({ searchParams }: Props) {
           >
             <GoogleSignInButton />
           </form>
-          {discordInviteUrl ? (
-            <p className="login-help">
-              Not on the list?{" "}
-              <a href={discordInviteUrl} rel="noopener noreferrer">
-                Ask in Discord
-              </a>
-            </p>
-          ) : (
-            <p className="login-help">
-              Not on the list? <a href={communitySiteUrl}>Open the portal</a>
-            </p>
-          )}
+          <div className="login-secondary" />
         </div>
       </div>
-      <footer className="login-foot">
-        <a href={communitySiteUrl}>Portal</a>
-        <a href={fantasyHubUrl}>Fantasy</a>
-        <a href={fitnessUrl}>Fitness</a>
-        <span aria-current="page">Vibe</span>
-      </footer>
     </main>
   );
 }

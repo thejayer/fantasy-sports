@@ -3,6 +3,7 @@ import { cache } from "react";
 import type { Session } from "next-auth";
 
 import { auth } from "@/auth";
+import { emailOnAllowlist } from "@/lib/auth-gate";
 import {
   canAccessAdmin,
   parseAllowedEmailsEnv,
@@ -39,7 +40,8 @@ export const requireSession = cache(async (): Promise<Session | null> => {
     return null;
   }
   const session = await auth();
-  if (!session?.user) {
+  const email = session?.user?.email?.trim().toLowerCase();
+  if (!session?.user || !email || !(await emailOnAllowlist(email))) {
     redirect("/login");
   }
   return session;

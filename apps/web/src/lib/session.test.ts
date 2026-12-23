@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 const authMock = vi.fn();
+const readHubMembers = vi.fn();
 const redirectMock = vi.fn((target: string) => {
   // Mirror the real redirect(), which signals by throwing.
   throw new Error(`NEXT_REDIRECT:${target}`);
@@ -13,6 +14,9 @@ const redirectMock = vi.fn((target: string) => {
 
 vi.mock("@/auth", () => ({ auth: () => authMock() }));
 vi.mock("next/navigation", () => ({ redirect: (target: string) => redirectMock(target) }));
+vi.mock("@/lib/hub-members-store", () => ({
+  readHubMembers: () => readHubMembers(),
+}));
 
 async function loadSessionModule() {
   vi.resetModules();
@@ -22,21 +26,45 @@ async function loadSessionModule() {
 beforeEach(() => {
   authMock.mockReset();
   redirectMock.mockClear();
+  readHubMembers.mockReset();
+  readHubMembers.mockResolvedValue({
+    schema_version: 1,
+    updated_at: "2026-01-01T00:00:00.000Z",
+    members: [],
+  });
   delete process.env.AUTH_DEV_BYPASS;
+  delete process.env.ALLOWED_EMAILS;
 });
 
 afterEach(() => {
   delete process.env.AUTH_DEV_BYPASS;
+  delete process.env.ALLOWED_EMAILS;
 });
 
 describe("requireSession", () => {
   it("returns the session for a signed-in user", async () => {
+    process.env.ALLOWED_EMAILS = "member@example.com";
     const session = { user: { email: "member@example.com" } };
     authMock.mockResolvedValue(session);
 
     const { requireSession } = await loadSessionModule();
     await expect(requireSession()).resolves.toEqual(session);
     expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it("redirects when the session email is no longer allowlisted", async () => {
+    process.env.ALLOWED_EMAILS = "other@example.com";
+    authMock.mockResolvedValue({ user: { email: "member@example.com" } });
+
+    const { requireSession } = await loadSessionModule();
+    await expect(requireSession()).rejects.toThrow("NEXT_REDIRECT:/login");
+  });
+
+  it("denies everyone when the allowlist is empty", async () => {
+    authMock.mockResolvedValue({ user: { email: "member@example.com" } });
+
+    const { requireSession } = await loadSessionModule();
+    await expect(requireSession()).rejects.toThrow("NEXT_REDIRECT:/login");
   });
 
   it("redirects to /login when there is no session", async () => {

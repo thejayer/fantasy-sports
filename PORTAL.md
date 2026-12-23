@@ -9,22 +9,24 @@ Fitness restyles the training-log PWA onto the same tokens (`FITNESS.md`).
 
 | Host | App | Cloud Run | Role |
 |---|---|---|---|
-| `strictlyjayers.com` (and `www`) | `apps/www` | `sj-www` | Public community front door |
+| `strictlyjayers.com` (and `www`) | `apps/www` | `sj-www` | Authenticated community front door |
 | `fantasy.strictlyjayers.com` | `apps/web` | `sj-hub` | Authenticated member hub |
 | `fitness.strictlyjayers.com` | `apps/fitness` | `sj-fitness` | Local-first training log |
 | `vibe.strictlyjayers.com` | `apps/vibe` | `sj-vibe` | Coded-while-lifting |
 
 ## Why two hosts
 
-- **Auth.js cookies** for the hub stay on `fantasy.strictlyjayers.com`.
-  The apex now has a **second**, scoped Auth.js install for `/bets` (and
-  `/casino` when `CASINO_URL` is set) — same Google client + allowlist;
-  callback host `strictlyjayers.com`. Public Community / AI / People /
-  Watch / Palworld routes never require a session. Do not put a service
-  worker on the apex.
+- **Shared Auth.js session.** All four apps share the Google client, `AUTH_SECRET`,
+  and allowlist. Unified login is `https://strictlyjayers.com/login`. Session
+  cookies use `Domain=.strictlyjayers.com` (host-only on localhost and
+  `*.vercel.app` previews) so one sign-in covers every host. CSRF (`__Host-`)
+  and PKCE stay host-only. Unauthenticated visitors on the apex only reach
+  `/login`, `/signed-out`, `/api/health`, `/api/auth/*`, `/api/me`, and chrome.
+  Product hosts 307 to that login with `callbackUrl` set to the original URL.
+  Do not put a service worker on the apex.
 - **Snapshot / hub data**: `sj-www` mounts the hub bucket **read-only** so
-  `/bets` can read `hub_members.json` and `bets/{bets,parlay_legs,public_warnings,record_splits,tailing_legs,options}.json`. Home and other
-  public pages do not touch that mount.
+  `/bets` can read `hub_members.json` and `bets/{bets,parlay_legs,public_warnings,record_splits,tailing_legs,options}.json`. Member pages
+  still require a session before they read that mount.
 - **Product boundary**: Discord / Palworld / Watch / AI / People live on
   the apex; leagues, tools, and auction rooms live on the hub.
 
@@ -63,9 +65,9 @@ in Discord. Home tile links here (Soon only if join copy is marked empty).
 **People** lives at `/people` — a bank-style leadership desk (portrait, bio,
 Follow on X) of influential accounts (Elon, Jensen Huang, AI lab leads,
 NFL/golf). Official `x.com/{handle}` links only. Portraits are committed
-under `apps/www/public/people/` from Wikimedia Commons (credited on each
-card); missing shots use a monogram. Edit `INFLUENTIAL_PEOPLE` in
-`apps/www/src/lib/people.ts`. No X API.
+under `apps/www/content-images/people/` and served only to allowlisted
+members (Wikimedia Commons, credited on each card); missing shots use a
+monogram. Edit `INFLUENTIAL_PEOPLE` in `apps/www/src/lib/people.ts`. No X API.
 
 **Fitness** is a sibling host (`FITNESS_URL`, default
 `https://fitness.strictlyjayers.com`) — nav More, People, and the home

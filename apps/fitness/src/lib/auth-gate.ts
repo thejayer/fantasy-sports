@@ -7,6 +7,10 @@ import {
   parseAllowedEmailsEnv,
 } from "@/lib/allowlist";
 
+export function googleEmailVerified(emailVerified: unknown): boolean {
+  return emailVerified === true;
+}
+
 export async function emailOnAllowlist(email: string): Promise<boolean> {
   const envEmails = parseAllowedEmailsEnv(process.env.ALLOWED_EMAILS);
   let file = null;
@@ -21,7 +25,9 @@ export async function emailOnAllowlist(email: string): Promise<boolean> {
 
 export async function allowGoogleSignIn(
   profileEmail: string | null | undefined,
+  emailVerified: unknown = false,
 ): Promise<boolean> {
+  if (!googleEmailVerified(emailVerified)) return false;
   const email = profileEmail?.trim().toLowerCase();
   if (!email) return false;
   return emailOnAllowlist(email);

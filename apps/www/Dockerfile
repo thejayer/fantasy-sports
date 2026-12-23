@@ -36,6 +36,7 @@ WORKDIR /app
 COPY --from=build /app/apps/www/.next/standalone ./apps/www/
 COPY --from=build /app/apps/www/.next/static ./apps/www/.next/static
 COPY --from=build /app/apps/www/public ./apps/www/public
+COPY --from=build /app/apps/www/content-images ./apps/www/content-images
 COPY apps/www/fixtures ./apps/www/fixtures
 COPY apps/www/docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN chmod +x /app/docker-entrypoint.sh \

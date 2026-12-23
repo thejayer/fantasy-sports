@@ -188,7 +188,8 @@ body {
 
 .login-copy,
 .login-error,
-.login-help {
+.login-help,
+.login-secondary {
   margin: 0;
   line-height: 1.45;
 }

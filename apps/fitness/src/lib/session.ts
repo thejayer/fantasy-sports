@@ -2,6 +2,7 @@ import type { Session } from "next-auth";
 
 import { auth } from "@/auth";
 import { normalizeEmail } from "@/lib/allowlist";
+import { emailOnAllowlist } from "@/lib/auth-gate";
 
 export type FitnessActor = {
   email: string;
@@ -55,5 +56,8 @@ export async function getFitnessActor(): Promise<FitnessActor | null> {
   }
   const session = await auth();
   if (!session?.user) return null;
-  return actorFromSession(session);
+  const actor = actorFromSession(session);
+  if (!actor) return null;
+  if (!(await emailOnAllowlist(actor.email))) return null;
+  return actor;
 }

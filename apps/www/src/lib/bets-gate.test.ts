@@ -39,6 +39,7 @@ describe("members path gate", () => {
     expect(isMembersProtectedPath("/casino")).toBe(false);
     expect(isMembersProtectedPath("/casino/table.png")).toBe(false);
     expect(isMembersProtectedPath("/")).toBe(false);
+    expect(isMembersProtectedPath("/ai")).toBe(false);
   });
 
   it("always protects /profile, with or without the casino", () => {

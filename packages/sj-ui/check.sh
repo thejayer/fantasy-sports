@@ -37,6 +37,30 @@ copies_match() {
     fi
   done
 }
+copies_match "$root/apps/www/src/lib/auth-cookies.ts" \
+  "$root/apps/web/src/lib/auth-cookies.ts" \
+  "$root/apps/fitness/src/lib/auth-cookies.ts" \
+  "$root/apps/vibe/src/lib/auth-cookies.ts"
+copies_match "$root/apps/www/src/lib/auth-cookies.test.ts" \
+  "$root/apps/web/src/lib/auth-cookies.test.ts" \
+  "$root/apps/fitness/src/lib/auth-cookies.test.ts" \
+  "$root/apps/vibe/src/lib/auth-cookies.test.ts"
+copies_match "$root/apps/www/src/lib/auth-redirect.ts" \
+  "$root/apps/web/src/lib/auth-redirect.ts" \
+  "$root/apps/fitness/src/lib/auth-redirect.ts" \
+  "$root/apps/vibe/src/lib/auth-redirect.ts"
+copies_match "$root/apps/www/src/lib/auth-redirect.test.ts" \
+  "$root/apps/web/src/lib/auth-redirect.test.ts" \
+  "$root/apps/fitness/src/lib/auth-redirect.test.ts" \
+  "$root/apps/vibe/src/lib/auth-redirect.test.ts"
+copies_match "$root/apps/www/src/lib/safe-redirect.ts" \
+  "$root/apps/web/src/lib/safe-redirect.ts" \
+  "$root/apps/fitness/src/lib/safe-redirect.ts" \
+  "$root/apps/vibe/src/lib/safe-redirect.ts"
+copies_match "$root/apps/www/src/lib/safe-redirect.test.ts" \
+  "$root/apps/web/src/lib/safe-redirect.test.ts" \
+  "$root/apps/fitness/src/lib/safe-redirect.test.ts" \
+  "$root/apps/vibe/src/lib/safe-redirect.test.ts"
 copies_match "$root/apps/www/src/lib/signout-chain.ts" \
   "$root/apps/web/src/lib/signout-chain.ts" \
   "$root/apps/fitness/src/lib/signout-chain.ts" \

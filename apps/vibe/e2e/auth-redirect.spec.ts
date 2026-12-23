@@ -6,12 +6,11 @@ test.describe("auth redirect", () => {
     await expect(page).toHaveURL(/\/login/);
     const url = new URL(page.url());
     expect(url.searchParams.get("callbackUrl")).toMatch(/^\//);
-    await expect(
-      page.getByRole("heading", { name: "Sign in to Vibe Split" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Continue with Google/i }),
     ).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
   });
 
   test("member API rejects anonymous reads", async ({ request }) => {

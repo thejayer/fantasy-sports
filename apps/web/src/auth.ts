@@ -9,7 +9,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     ...authConfig.callbacks,
     async signIn({ profile, user }) {
       const email = profile?.email?.toLowerCase();
-      const allowed = await allowGoogleSignIn(profile?.email);
+      const allowed = await allowGoogleSignIn(
+        profile?.email,
+        (profile as { email_verified?: unknown } | undefined)?.email_verified,
+      );
       if (!allowed || !email) return false;
 
       // Best-effort avatar sync for feed / chrome (roadmap 7.10b).
