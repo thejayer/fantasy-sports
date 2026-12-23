@@ -10,7 +10,7 @@ const syncSource = readFileSync(
 describe("fitness sync client", () => {
   it("loads app.js only after /api/me hydrate", () => {
     expect(syncSource).toContain('fetch("/api/me"');
-    expect(syncSource).toContain('script.src = "app.js"');
+    expect(syncSource).toMatch(/script\.src = "app\.js(\?v=\d+)?"/);
     expect(syncSource).toContain("migrate");
     expect(syncSource).toContain("athleteLog.sessions.v1");
     expect(syncSource).toContain("storagePrefix");

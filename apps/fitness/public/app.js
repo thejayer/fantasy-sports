@@ -1411,7 +1411,18 @@ openAthleteDb()
 document.body.dataset.fitnessReady = "1";
 
 if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
-  navigator.serviceWorker.register("service-worker.js").catch(() => {
-    showToast("Offline mode starts when opened from localhost or HTTPS");
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
   });
+  navigator.serviceWorker
+    .register("service-worker.js", { updateViaCache: "none" })
+    .then((reg) => {
+      void reg.update();
+    })
+    .catch(() => {
+      showToast("Offline mode starts when opened from localhost or HTTPS");
+    });
 }

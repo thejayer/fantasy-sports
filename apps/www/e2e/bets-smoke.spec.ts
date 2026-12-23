@@ -67,4 +67,45 @@ test.describe("bets fixture board", () => {
         .getByRole("link", { name: "Since NFL start" }),
     ).toBeVisible();
   });
+
+  test("shell polish: Hub switcher, two-row header, AA primary button", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.addStyleTag({
+      content: `html{overflow-y:scroll!important}::-webkit-scrollbar{width:15px}`,
+    });
+    await page.goto("/");
+    const switcher = page.getByRole("navigation", { name: "Strictly Jayers apps" });
+    await expect(switcher.getByText("Hub", { exact: true })).toBeVisible();
+    await expect(switcher.getByText("Vibe", { exact: true })).toBeVisible();
+    await expect(switcher.getByText("Portal")).toHaveCount(0);
+    const hub = switcher.getByRole("link", { name: "Hub" });
+    await expect(hub).toHaveAttribute("href", /fantasy/);
+    const mark = page.locator(".sj-mark").first();
+    await expect(mark).toBeVisible();
+    const brand = page.locator(".sj-side > .brand-mark").first();
+    const apps = page.locator(".sj-side-group-apps");
+    const brandBox = await brand.boundingBox();
+    const appsBox = await apps.boundingBox();
+    expect(appsBox!.y).toBeGreaterThan(brandBox!.y + 8);
+    const vibeClip = await switcher.evaluate((nav) => {
+      const vibe = [...nav.querySelectorAll("a, span")].find(
+        (el) => el.textContent?.trim() === "Vibe",
+      );
+      if (!vibe) return { missing: true, clipped: true };
+      const nr = nav.getBoundingClientRect();
+      const vr = vibe.getBoundingClientRect();
+      return {
+        missing: false,
+        clipped: vr.right > nr.right + 1 || vibe.scrollWidth > vibe.clientWidth + 1,
+      };
+    });
+    expect(vibeClip.missing).toBe(false);
+    expect(vibeClip.clipped).toBe(false);
+    const cta = page.getByRole("link", { name: /Open fantasy hub/i });
+    await expect(cta).toBeVisible();
+    const color = await cta.evaluate((el) => getComputedStyle(el).color);
+    expect(color).toBe("rgb(11, 13, 16)");
+  });
 });

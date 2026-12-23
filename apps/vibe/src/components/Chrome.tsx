@@ -28,12 +28,12 @@ export async function Chrome({ current, children }: Props) {
         Skip to main content
       </a>
       <header className="topbar sj-side">
-        <Link className="brand brand-mark" href="/">
+        <a className="brand brand-mark" href={communitySiteUrl}>
           <span className="sj-mark" aria-hidden="true">
             SJ
           </span>
           <span className="sj-brand-wordmark">Strictly Jayers</span>
-        </Link>
+        </a>
         <div className="sj-side-group sj-side-group-apps">
           <p className="sj-side-label">Apps</p>
           <AppSwitcher

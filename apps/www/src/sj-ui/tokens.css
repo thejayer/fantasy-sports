@@ -23,6 +23,7 @@
   --sj-win: #22c55e;
   --sj-loss: #ef4444;
   --sj-push: #a1a1aa;
+  /* #0b0d10 on #ec3013 = 4.63:1 (WCAG AA). White on #ec3013 is 4.20:1. */
   --sj-on-accent: #0b0d10;
 
   --sj-space-1: 4px;

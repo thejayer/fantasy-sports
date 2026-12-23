@@ -2,19 +2,18 @@
 
 import { usePathname } from "next/navigation";
 
-type AppId = "portal" | "bets" | "fitness" | "vibe";
+type AppId = "hub" | "bets" | "fitness" | "vibe";
 
 export type AppSwitcherProps = {
   current?: AppId;
-  /** Unused on www — Hub lives in the section nav as Fantasy. */
-  hubUrl?: string;
+  hubUrl: string;
   betsUrl: string;
   fitnessUrl: string;
   vibeUrl: string;
 };
 
 const APPS: { id: AppId; label: string }[] = [
-  { id: "portal", label: "Portal" },
+  { id: "hub", label: "Hub" },
   { id: "bets", label: "Bets" },
   { id: "fitness", label: "Fitness" },
   { id: "vibe", label: "Vibe" },
@@ -22,16 +21,17 @@ const APPS: { id: AppId; label: string }[] = [
 
 export function AppSwitcher({
   current,
+  hubUrl,
   betsUrl,
   fitnessUrl,
   vibeUrl,
 }: AppSwitcherProps) {
   const pathname = usePathname() ?? "/";
-  const active: AppId =
-    current ??
-    (pathname === "/bets" || pathname.startsWith("/bets/") ? "bets" : "portal");
+  // Apex hosts Bets at /bets. Home is the portal (brand), so no pill is Hub.
+  const active: AppId | undefined =
+    current ?? (pathname === "/bets" || pathname.startsWith("/bets/") ? "bets" : undefined);
   const href: Record<AppId, string> = {
-    portal: "/",
+    hub: hubUrl,
     bets: betsUrl,
     fitness: fitnessUrl,
     vibe: vibeUrl,
@@ -45,11 +45,7 @@ export function AppSwitcher({
             {app.label}
           </span>
         ) : (
-          <a
-            key={app.id}
-            href={href[app.id]}
-            rel={app.id === "portal" ? undefined : "noopener noreferrer"}
-          >
+          <a key={app.id} href={href[app.id]} rel="noopener noreferrer">
             {app.label}
           </a>
         ),

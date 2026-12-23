@@ -170,6 +170,53 @@ test.describe("fitness smoke", () => {
     await expect(progress.getByRole("heading", { name: "Austin", exact: true })).toBeVisible();
   });
 
+  test("shell polish: SJ mark, two-row header, no Vibe clip at 360", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.addStyleTag({
+      content: `html{overflow-y:scroll!important}::-webkit-scrollbar{width:15px}`,
+    });
+    await page.goto("/");
+    await expect(page.locator("body[data-fitness-ready='1']")).toBeVisible({
+      timeout: 15_000,
+    });
+    const mark = page.locator(".sj-mark").first();
+    await expect(mark).toBeVisible();
+    const markBox = await mark.boundingBox();
+    expect(Math.abs(markBox!.width - markBox!.height)).toBeLessThan(2);
+    const switcher = page.getByRole("navigation", { name: "Strictly Jayers apps" });
+    await expect(switcher.getByText("Hub", { exact: true })).toBeVisible();
+    await expect(switcher.getByText("Vibe", { exact: true })).toBeVisible();
+    const brand = page.locator(".sj-side > .sj-brand").first();
+    const apps = page.locator(".sj-side-group-apps");
+    const brandBox = await brand.boundingBox();
+    const appsBox = await apps.boundingBox();
+    expect(appsBox!.y).toBeGreaterThan(brandBox!.y + 8);
+    const vibeClip = await switcher.evaluate((nav) => {
+      const vibe = [...nav.querySelectorAll("a, span")].find(
+        (el) => el.textContent?.trim() === "Vibe",
+      );
+      if (!vibe) return { missing: true, clipped: true };
+      const nr = nav.getBoundingClientRect();
+      const vr = vibe.getBoundingClientRect();
+      return {
+        missing: false,
+        clipped: vr.right > nr.right + 1 || vibe.scrollWidth > vibe.clientWidth + 1,
+      };
+    });
+    expect(vibeClip.missing).toBe(false);
+    expect(vibeClip.clipped).toBe(false);
+    const cross = await page
+      .locator('link[rel="manifest"]')
+      .first()
+      .getAttribute("crossorigin");
+    expect(cross).toBe("use-credentials");
+    const cta = page.getByRole("button", { name: /Log session/ }).first();
+    const color = await cta.evaluate((el) => getComputedStyle(el).color);
+    expect(color).toBe("rgb(11, 13, 16)");
+  });
+
   test("PWA manifest uses Signal Red, not Texas Tech red", async ({ request }) => {
     const response = await request.get("/manifest.webmanifest");
     expect(response.ok()).toBeTruthy();
