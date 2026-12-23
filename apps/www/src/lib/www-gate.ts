@@ -69,6 +69,7 @@ export function isPublicUnauthenticatedPath(
   if (isTokenProtectedPath(pathname)) return true;
   if (pathname === "/robots.txt" || pathname === "/sitemap.xml") return true;
   if (pathname.startsWith("/fonts/")) return true;
+  if (pathname === "/jayer-technologies-logo.png") return true;
   if (pathname.startsWith("/_next/static") || pathname.startsWith("/_next/image")) {
     return true;
   }

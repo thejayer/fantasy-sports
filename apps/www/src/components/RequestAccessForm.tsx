@@ -125,6 +125,7 @@ export function RequestAccessForm() {
                 maxLength={MAX_NAME_LENGTH}
                 value={name}
                 disabled={pending}
+                placeholder="Your name"
                 aria-invalid={fields?.name ? true : undefined}
                 aria-describedby={fields?.name ? `${formId}-name-err` : undefined}
                 onChange={(event) => setName(event.target.value)}
@@ -147,6 +148,7 @@ export function RequestAccessForm() {
                 maxLength={MAX_EMAIL_LENGTH}
                 value={email}
                 disabled={pending}
+                placeholder="you@example.com"
                 aria-invalid={fields?.email ? true : undefined}
                 aria-describedby={
                   fields?.email ? `${formId}-email-err` : undefined
@@ -160,7 +162,7 @@ export function RequestAccessForm() {
               ) : null}
             </div>
             <div className="login-request-field">
-              <label htmlFor={`${formId}-note`}>How you know the league</label>
+              <label htmlFor={`${formId}-note`}>Note</label>
               <textarea
                 id={`${formId}-note`}
                 name="note"
@@ -169,6 +171,7 @@ export function RequestAccessForm() {
                 rows={3}
                 value={note}
                 disabled={pending}
+                placeholder="How you know the league"
                 aria-invalid={fields?.note ? true : undefined}
                 aria-describedby={fields?.note ? `${formId}-note-err` : undefined}
                 onChange={(event) => setNote(event.target.value)}
@@ -197,7 +200,7 @@ export function RequestAccessForm() {
               </p>
             ) : null}
             <button
-              className="login-button"
+              className="login-button login-request-submit"
               type="submit"
               disabled={pending}
             >

@@ -19,6 +19,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./account.css";
 import "../sj-ui/index.css";
+/* After sj-ui so the split login wins the cascade (sj-ui hides .login-aside). */
+import "./login.css";
 
 /** Self-hosted so Docker/CI builds do not fetch Google Fonts at compile time. */
 const archivo = localFont({
