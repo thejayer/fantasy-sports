@@ -856,6 +856,50 @@ textarea {
   gap: var(--sj-space-3, 12px);
 }
 
+.setup-hae-store {
+  color: var(--sj-text, var(--ink));
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.setup-hae-store:hover {
+  color: var(--sj-accent-hover, var(--color-accent));
+}
+
+.setup-hae-live {
+  display: grid;
+  gap: var(--sj-space-3, 12px);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.setup-hae-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--sj-space-2, 8px);
+  min-width: 0;
+}
+
+.setup-hae-actions .btn {
+  min-height: 44px;
+  min-width: 0;
+  flex: 1 1 12rem;
+  box-sizing: border-box;
+  white-space: normal;
+  text-align: center;
+}
+
+.setup-hae-fallback {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--sj-muted, var(--muted));
+  font-size: 0.88rem;
+  overflow-wrap: break-word;
+}
+
 .setup-copy-stack {
   display: grid;
   gap: var(--sj-space-2, 8px);
@@ -1016,6 +1060,10 @@ textarea {
 
   .setup-copy-row {
     flex-wrap: wrap;
+  }
+
+  .setup-hae-actions .btn {
+    flex-basis: 100%;
   }
 }
 
