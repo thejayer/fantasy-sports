@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import fs from "node:fs/promises";
 import path from "node:path";
 
 const hevyCsv = path.join(__dirname, "../src/fixtures/hevy-workouts.csv");
@@ -17,60 +16,6 @@ test.describe("guided setup", () => {
     await expect(page).toHaveURL(/\/setup/);
     await expect(page.getByRole("heading", { name: /get vibe split live/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /1\s*connect github/i })).toBeVisible();
-  });
-
-  test("light and dark screenshots of home, setup, and settings", async ({ page }) => {
-    const dir = "/opt/cursor/artifacts";
-    await fs.mkdir(dir, { recursive: true });
-
-    async function applyTheme(mode: "light" | "dark") {
-      await page.evaluate((theme) => {
-        document.cookie = `sj-theme=${theme}; path=/`;
-        document.documentElement.setAttribute("data-theme", theme);
-        document.documentElement.style.setProperty("--color-accent", "#ec3013");
-      }, mode);
-    }
-
-    async function shot(name: string) {
-      await page.screenshot({
-        path: path.join(dir, `${name}.png`),
-        fullPage: true,
-      });
-    }
-
-    const notes: string[] = [];
-    for (const mode of ["dark", "light"] as const) {
-      const routes: [string, string][] = [
-        ["/", `vibe-home-empty-${mode}`],
-        ["/setup?step=1", `vibe-setup-step1-${mode}`],
-        ["/setup?step=2", `vibe-setup-step2-${mode}`],
-        ["/setup?step=3", `vibe-setup-step3-${mode}`],
-        ["/settings", `vibe-settings-${mode}`],
-      ];
-      for (const [url, name] of routes) {
-        await page.goto(url);
-        await applyTheme(mode);
-        await shot(name);
-      }
-      const samples = await page.evaluate(() => {
-        const read = (sel: string) => {
-          const el = document.querySelector(sel);
-          if (!el) return null;
-          const s = getComputedStyle(el);
-          return `${sel} color=${s.color} bg=${s.backgroundColor}`;
-        };
-        return [
-          read("h1"),
-          read(".lede"),
-          read(".btn-accent"),
-          read(".sj-mark"),
-          read(".get-started-card"),
-          read(".setup-advanced"),
-        ].filter(Boolean);
-      });
-      notes.push(`## ${mode}`, ...samples.map((row) => `- ${row}`), "");
-    }
-    await fs.writeFile(path.join(dir, "vibe-setup-contrast.txt"), notes.join("\n"));
   });
 
   test("settings tucks PAT into details and keeps hae-help copy + setup shortcut", async ({
