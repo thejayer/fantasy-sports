@@ -8,7 +8,7 @@ import { getVibeSiteConfig } from "@/lib/site";
 import { AppSwitcher } from "@/components/AppSwitcher";
 
 type Props = {
-  current: "home" | "history" | "settings";
+  current: "home" | "history" | "settings" | "setup";
   children: React.ReactNode;
 };
 

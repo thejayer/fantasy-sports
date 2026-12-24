@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test e2e/smoke.spec.ts",
+    "test:e2e": "playwright test e2e/smoke.spec.ts && playwright test -c playwright.setup.config.ts",
     "test:e2e:auth": "AUTH_DEV_BYPASS=0 PORT=3006 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3006 playwright test e2e/auth-redirect.spec.ts"
   },
   "dependencies": {

@@ -15,10 +15,15 @@ export default async function HomePage() {
   if (!loaded) redirect("/login");
   const { document, rows } = loaded;
   const stats = homeStats(rows, document.settings.timezone);
+  const githubConnected = Boolean(
+    document.github.access_token_enc || document.github.login,
+  );
+  const hasWorkouts = document.workouts.length > 0;
   const setupNeeded =
     !document.ingest.token_hash &&
     !document.github.access_token_enc &&
-    document.workouts.length === 0;
+    !hasWorkouts;
+  const oneStepLeft = !setupNeeded && githubConnected !== hasWorkouts;
 
   return (
     <Chrome current="home">
@@ -49,13 +54,35 @@ export default async function HomePage() {
           </div>
         </section>
         {setupNeeded ? (
-          <p className="setup-hint lede">
-            New here?{" "}
-            <Link className="btn btn-quiet" href="/settings">
-              Open setup
-            </Link>{" "}
-            — GitHub, Health Auto Export ingest token, or an Apple Health
-            export.zip.
+          <section className="get-started-card" aria-labelledby="get-started-title">
+            <p className="kicker">Get started</p>
+            <h2 id="get-started-title">Link GitHub and your workouts</h2>
+            <p className="lede">
+              Three steps. Connect GitHub, send a workout from Health Auto
+              Export or a file, then set your timezone.
+            </p>
+            <Link className="btn btn-accent" href="/setup">
+              Open guided setup
+            </Link>
+          </section>
+        ) : null}
+        {oneStepLeft ? (
+          <p className="setup-banner" role="status">
+            {githubConnected ? (
+              <>
+                One step left: link your workouts.{" "}
+                <Link className="btn-quiet" href="/setup?step=2">
+                  Continue setup
+                </Link>
+              </>
+            ) : (
+              <>
+                One step left: connect GitHub.{" "}
+                <Link className="btn-quiet" href="/setup?step=1">
+                  Continue setup
+                </Link>
+              </>
+            )}
           </p>
         ) : null}
         {stats.top ? (

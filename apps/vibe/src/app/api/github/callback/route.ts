@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 
 import { encryptSecret } from "@/lib/crypto";
 import { fetchGithubUser } from "@/lib/github";
-import { exchangeGithubCode, readOauthState } from "@/lib/github-oauth";
+import {
+  DEFAULT_OAUTH_RETURN_TO,
+  exchangeGithubCode,
+  oauthFinishPath,
+  readOauthState,
+} from "@/lib/github-oauth";
 import { getVibeActor } from "@/lib/session";
 import { getVibeSiteConfig } from "@/lib/site";
 import { mutateVibeDocument } from "@/lib/vibe-store";
@@ -15,9 +20,12 @@ export async function GET(request: Request) {
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const parsed = state ? readOauthState(state) : null;
+  const returnTo = parsed?.returnTo ?? DEFAULT_OAUTH_RETURN_TO;
   const actor = await getVibeActor();
   if (!code || !parsed || !actor || actor.email !== parsed.email) {
-    return NextResponse.redirect(`${site}/settings?error=github-denied`);
+    return NextResponse.redirect(
+      `${site}${oauthFinishPath(returnTo, "github-denied")}`,
+    );
   }
   try {
     const token = await exchangeGithubCode(code);
@@ -36,8 +44,12 @@ export async function GET(request: Request) {
         },
       }),
     );
-    return NextResponse.redirect(`${site}/settings?github=connected`);
+    return NextResponse.redirect(
+      `${site}${oauthFinishPath(returnTo, "connected")}`,
+    );
   } catch {
-    return NextResponse.redirect(`${site}/settings?error=github-exchange`);
+    return NextResponse.redirect(
+      `${site}${oauthFinishPath(returnTo, "github-exchange")}`,
+    );
   }
 }
