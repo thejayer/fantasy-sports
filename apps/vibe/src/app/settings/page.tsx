@@ -1,7 +1,10 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Chrome } from "@/components/Chrome";
+import { CopyField } from "@/components/CopyButton";
 import { SettingsForms } from "@/components/SettingsForms";
+import { healthIngestUrl } from "@/lib/health-export-link";
 import { loadVibe } from "@/lib/load";
 import { getVibeSiteConfig } from "@/lib/site";
 
@@ -12,6 +15,7 @@ export default async function SettingsPage() {
   if (!loaded) redirect("/login");
   const { document } = loaded;
   const { siteUrl } = getVibeSiteConfig();
+  const ingestUrl = healthIngestUrl(siteUrl);
 
   return (
     <Chrome current="settings">
@@ -22,6 +26,17 @@ export default async function SettingsPage() {
           Each member links their own Health Auto Export token and GitHub.
           Tokens are hashed. GitHub tokens are encrypted at rest.
         </p>
+        <section className="get-started-card" aria-labelledby="rerun-setup-title">
+          <p className="kicker">Guided setup</p>
+          <h2 id="rerun-setup-title">Walk through GitHub and workouts again</h2>
+          <p className="lede">
+            Token, Health Auto Export, file upload, and timezone in three
+            steps.
+          </p>
+          <Link className="btn" href="/setup">
+            Re-run guided setup
+          </Link>
+        </section>
         <SettingsForms
           bufferMinutes={document.settings.buffer_minutes}
           timezone={document.settings.timezone}
@@ -36,8 +51,21 @@ export default async function SettingsPage() {
           <h2>Health Auto Export setup</h2>
           <p>
             On iPhone, Health Auto Export → Automations → new REST API
-            automation:
+            automation. Or use{" "}
+            <Link className="btn-quiet" href="/setup?step=2">
+              guided setup step 2
+            </Link>{" "}
+            for a one-tap deep link.
           </p>
+          <div className="setup-copy-stack">
+            <CopyField label="Endpoint URL" name="endpoint URL" value={ingestUrl} />
+            <CopyField label="Header key" name="header key" value="Authorization" />
+            <CopyField
+              label="Header value"
+              name="header value"
+              value="Bearer <your ingest token>"
+            />
+          </div>
           <pre>{`Automation type   REST API
 Data type         Workouts
 Export format     JSON
@@ -45,7 +73,7 @@ Export version    Version 2
 Include routes    Off
 Workout metrics   Off
 Batch requests    On
-URL               ${siteUrl}/api/ingest/health
+URL               ${ingestUrl}
 Header            Authorization
 Value             Bearer <your ingest token>`}</pre>
           <p className="muted">

@@ -32,37 +32,85 @@ export function githubAuthorizeUrl(state: string): string {
   return `https://github.com/login/oauth/authorize?${params.toString()}`;
 }
 
-export function createOauthState(email: string, now = Date.now()): string {
+/** Post-OAuth landing. Exact paths only — never open redirects. */
+export const OAUTH_RETURN_TO = ["/settings", "/setup"] as const;
+export type OauthReturnTo = (typeof OAUTH_RETURN_TO)[number];
+export const DEFAULT_OAUTH_RETURN_TO: OauthReturnTo = "/settings";
+
+export function sanitizeOauthReturnTo(
+  raw: string | null | undefined,
+): OauthReturnTo {
+  if (raw === "/setup" || raw === "/settings") return raw;
+  return DEFAULT_OAUTH_RETURN_TO;
+}
+
+function signPayload(payload: string): string {
+  return createHmac("sha256", stateSecret()).update(payload).digest("base64url");
+}
+
+function verifySig(payload: string, sig: string): boolean {
+  const expected = signPayload(payload);
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function createOauthState(
+  email: string,
+  now = Date.now(),
+  returnTo?: string | null,
+): string {
+  const dest = sanitizeOauthReturnTo(returnTo);
   const nonce = randomBytes(12).toString("base64url");
-  const payload = `${email}|${now}|${nonce}`;
-  const sig = createHmac("sha256", stateSecret())
-    .update(payload)
-    .digest("base64url");
+  const payload = `${email}|${now}|${nonce}|${dest}`;
+  const sig = signPayload(payload);
   return Buffer.from(`${payload}|${sig}`).toString("base64url");
 }
 
 export function readOauthState(
   state: string,
   now = Date.now(),
-): { email: string } | null {
+): { email: string; returnTo: OauthReturnTo } | null {
   try {
     const decoded = Buffer.from(state, "base64url").toString("utf8");
     const parts = decoded.split("|");
-    if (parts.length !== 4) return null;
-    const [email, tsRaw, nonce, sig] = parts;
-    const payload = `${email}|${tsRaw}|${nonce}`;
-    const expected = createHmac("sha256", stateSecret())
-      .update(payload)
-      .digest("base64url");
-    const a = Buffer.from(sig);
-    const b = Buffer.from(expected);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+    let email: string;
+    let tsRaw: string;
+    let nonce: string;
+    let returnToRaw: string | undefined;
+    let sig: string;
+    if (parts.length === 4) {
+      [email, tsRaw, nonce, sig] = parts;
+      returnToRaw = undefined;
+    } else if (parts.length === 5) {
+      [email, tsRaw, nonce, returnToRaw, sig] = parts;
+    } else {
+      return null;
+    }
+    const payload =
+      parts.length === 4
+        ? `${email}|${tsRaw}|${nonce}`
+        : `${email}|${tsRaw}|${nonce}|${returnToRaw}`;
+    if (!verifySig(payload, sig)) return null;
     const ts = Number(tsRaw);
     if (!Number.isFinite(ts) || now - ts > STATE_TTL_MS) return null;
-    return { email };
+    return { email, returnTo: sanitizeOauthReturnTo(returnToRaw) };
   } catch {
     return null;
   }
+}
+
+/** Where the GitHub callback should send the member after connect or error. */
+export function oauthFinishPath(
+  returnTo: OauthReturnTo,
+  result: "connected" | "github-denied" | "github-exchange" | "github-oauth-unconfigured",
+): string {
+  if (returnTo === "/setup") {
+    if (result === "connected") return "/setup?step=2&github=connected";
+    return `/setup?error=${result}`;
+  }
+  if (result === "connected") return "/settings?github=connected";
+  return `/settings?error=${result}`;
 }
 
 export async function exchangeGithubCode(

@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { CopyButton } from "@/components/CopyButton";
+
 type Props = {
   bufferMinutes: number;
   timezone: string;
@@ -146,13 +148,7 @@ export function SettingsForms(props: Props) {
         {token ? (
           <div className="token-box">
             <code>{token}</code>
-            <button
-              className="btn"
-              type="button"
-              onClick={() => void navigator.clipboard.writeText(token)}
-            >
-              Copy
-            </button>
+            <CopyButton value={token} label="ingest token" />
           </div>
         ) : null}
         <button className="btn btn-accent" type="button" onClick={() => void rotateToken()}>
@@ -160,7 +156,7 @@ export function SettingsForms(props: Props) {
         </button>
       </section>
 
-      <section className="card form-grid">
+      <section className="card form-grid" id="github">
         <h2>GitHub</h2>
         <p className="muted">
           {props.githubLogin
@@ -170,7 +166,7 @@ export function SettingsForms(props: Props) {
           {props.lastError ? ` · ${props.lastError}` : ""}
         </p>
         {props.oauthConfigured ? (
-          <a className="btn" href="/api/github/connect">
+          <a className="btn btn-accent" href="/api/github/connect">
             Connect with GitHub
           </a>
         ) : (
@@ -179,20 +175,23 @@ export function SettingsForms(props: Props) {
             with Contents: Read and Metadata: Read.
           </p>
         )}
-        <form className="form-grid" onSubmit={savePat}>
-          <label>
-            Fine-grained PAT
-            <input
-              type="password"
-              value={pat}
-              onChange={(event) => setPat(event.target.value)}
-              placeholder="github_pat_…"
-            />
-          </label>
-          <button className="btn" type="submit">
-            Save PAT
-          </button>
-        </form>
+        <details className="setup-advanced">
+          <summary>Advanced: use a fine-grained PAT instead</summary>
+          <form className="form-grid" onSubmit={savePat}>
+            <label>
+              Fine-grained PAT
+              <input
+                type="password"
+                value={pat}
+                onChange={(event) => setPat(event.target.value)}
+                placeholder="github_pat_…"
+              />
+            </label>
+            <button className="btn" type="submit">
+              Save PAT
+            </button>
+          </form>
+        </details>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button className="btn" type="button" onClick={() => void syncNow()}>
             Sync now
@@ -229,11 +228,19 @@ export function SettingsForms(props: Props) {
         </label>
       </section>
 
-      <section className="card form-grid">
+      <section className="card form-grid setup-danger">
         <h2>Danger</h2>
-        <button className="btn" type="button" onClick={() => void wipe()}>
-          Delete my Vibe data
-        </button>
+        <details className="setup-advanced">
+          <summary>Delete my Vibe data</summary>
+          <p className="muted">
+            Permanently removes this account&apos;s workouts, GitHub events, and
+            ingest token from Vibe Split. This does not change GitHub or Apple
+            Health.
+          </p>
+          <button className="btn" type="button" onClick={() => void wipe()}>
+            Delete my Vibe data
+          </button>
+        </details>
       </section>
     </div>
   );
