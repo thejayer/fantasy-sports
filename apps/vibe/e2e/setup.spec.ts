@@ -1,10 +1,20 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import path from "node:path";
 
 const hevyCsv = path.join(__dirname, "../src/fixtures/hevy-workouts.csv");
 
+const APPLE_EXPORT_HOW_TO =
+  "Free, built into iPhone: open the Health app → tap your profile photo → Export All Health Data, then upload export.zip.";
+
 test.describe.configure({ mode: "serial" });
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+async function openPaidHaeTab(page: Page) {
+  await page.getByRole("tab", { name: "Health Auto Export (paid)" }).click();
+  await expect(
+    page.getByRole("tab", { name: "Health Auto Export (paid)" }),
+  ).toHaveAttribute("aria-selected", "true");
+}
 
 test.describe("guided setup", () => {
   test("home Get started card links to /setup", async ({ page }) => {
@@ -66,6 +76,25 @@ test.describe("guided setup", () => {
       page.getByRole("status").filter({ hasText: /waiting for your first workout/i }),
     ).toBeVisible();
 
+    const tabs = page.getByRole("tablist", { name: "Workout source" }).getByRole("tab");
+    await expect(tabs).toHaveCount(3);
+    await expect(tabs.nth(0)).toHaveText("Apple Health file");
+    await expect(tabs.nth(1)).toHaveText("Hevy CSV");
+    await expect(tabs.nth(2)).toHaveText("Health Auto Export (paid)");
+    await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "false");
+    await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "false");
+    await expect(page.getByText(APPLE_EXPORT_HOW_TO)).toBeVisible();
+    await expect(page.getByLabel("Choose Apple Health file")).toBeAttached();
+    await expect(page.getByText(/export\.zip or export\.xml from apple health/i)).toBeVisible();
+
+    await openPaidHaeTab(page);
+    await expect(page.getByText("Recommended for iPhone")).toHaveCount(0);
+    await expect(
+      page.getByText(/optional paid third-party app by lybron sobers/i),
+    ).toBeVisible();
+    await expect(page.getByText(/not required to use vibe split/i)).toBeVisible();
+
     const store = page.getByRole("link", { name: /health auto export - json\+csv/i });
     await expect(store).toBeVisible();
     await expect(store).toHaveAttribute(
@@ -94,6 +123,7 @@ test.describe("guided setup", () => {
 
     const copySetup = page.getByRole("button", { name: /copy setup link/i });
     await expect(copySetup).toBeVisible();
+    await expect(copySetup).toHaveText("Copy setup link");
     await copySetup.click();
     await expect(page.getByRole("button", { name: /setup link copied/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /setup link copied/i })).toHaveText(
@@ -193,6 +223,7 @@ test.describe("guided setup", () => {
       });
     });
     await page.goto("/setup?step=2");
+    await openPaidHaeTab(page);
     await page.getByRole("button", { name: /create token|rotate token/i }).click();
     await expect(page.getByText(/request failed \(502\)/i)).toBeVisible();
     await page.unroute("**/api/token");
@@ -200,6 +231,7 @@ test.describe("guided setup", () => {
 
   test("copy button shows Copy failed when clipboard is denied", async ({ page }) => {
     await page.goto("/setup?step=2");
+    await openPaidHaeTab(page);
     await page.evaluate(() => {
       Object.defineProperty(navigator, "clipboard", {
         configurable: true,

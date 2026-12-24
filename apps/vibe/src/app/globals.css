@@ -843,6 +843,18 @@ textarea {
 
 .setup-tabs {
   flex-wrap: wrap;
+  column-gap: var(--sj-space-4, 16px);
+  row-gap: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.setup-tabs button {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 2px;
+  white-space: nowrap;
 }
 
 .setup-tabs button.is-active,
@@ -854,6 +866,12 @@ textarea {
 .setup-tab-panel {
   display: grid;
   gap: var(--sj-space-3, 12px);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.setup-tab-panel .lede {
+  overflow-wrap: break-word;
 }
 
 .setup-hae-store {
@@ -1064,6 +1082,18 @@ textarea {
 
   .setup-hae-actions .btn {
     flex-basis: 100%;
+  }
+}
+
+@media (max-width: 390px) {
+  .setup-tabs {
+    column-gap: var(--sj-space-3, 12px);
+  }
+
+  .setup-tabs button {
+    white-space: normal;
+    text-align: left;
+    line-height: 1.25;
   }
 }
 

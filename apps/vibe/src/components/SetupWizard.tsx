@@ -61,7 +61,7 @@ type MePayload = {
 export function SetupWizard(props: Props) {
   const router = useRouter();
   const [step, setStep] = useState<SetupStep>(props.initialStep);
-  const [tab, setTab] = useState<WorkoutTab>("hae");
+  const [tab, setTab] = useState<WorkoutTab>("apple");
   const [token, setToken] = useState<string | null>(null);
   const [tokenPrefix, setTokenPrefix] = useState(props.tokenPrefix);
   const [workouts, setWorkouts] = useState(props.workoutCount);
@@ -338,15 +338,6 @@ export function SetupWizard(props: Props) {
               <button
                 type="button"
                 role="tab"
-                aria-selected={tab === "hae"}
-                className={tab === "hae" ? "is-active" : undefined}
-                onClick={() => setTab("hae")}
-              >
-                Health Auto Export
-              </button>
-              <button
-                type="button"
-                role="tab"
                 aria-selected={tab === "apple"}
                 className={tab === "apple" ? "is-active" : undefined}
                 onClick={() => setTab("apple")}
@@ -362,13 +353,53 @@ export function SetupWizard(props: Props) {
               >
                 Hevy CSV
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "hae"}
+                className={tab === "hae" ? "is-active" : undefined}
+                onClick={() => setTab("hae")}
+              >
+                Health Auto Export (paid)
+              </button>
             </div>
+
+            {tab === "apple" ? (
+              <div className="setup-tab-panel" role="tabpanel">
+                <p className="lede">
+                  Free, built into iPhone: open the Health app → tap your
+                  profile photo → Export All Health Data, then upload
+                  export.zip.
+                </p>
+                <FileDropzone
+                  accept=".xml,.zip,application/zip,text/xml"
+                  label="Choose Apple Health file"
+                  hint="export.zip or export.xml from Apple Health."
+                  busy={busy}
+                  onFile={(file) => void upload("/api/upload/health", file)}
+                />
+              </div>
+            ) : null}
+
+            {tab === "hevy" ? (
+              <div className="setup-tab-panel" role="tabpanel">
+                <FileDropzone
+                  accept=".csv,text/csv"
+                  label="Choose Hevy CSV"
+                  hint="Expected columns: start, end, type."
+                  busy={busy}
+                  onFile={(file) => void upload("/api/upload/hevy", file)}
+                />
+              </div>
+            ) : null}
 
             {tab === "hae" ? (
               <div className="setup-tab-panel" role="tabpanel">
                 <p className="lede">
-                  Recommended for iPhone. Create a token, then open Health Auto
-                  Export with the automation pre-filled. Install{" "}
+                  Health Auto Export is an optional paid third-party app by
+                  Lybron Sobers for automatic REST syncing — not required to
+                  use Vibe Split. Create a token, then open Health Auto Export
+                  with the automation pre-filled. Install{" "}
                   <a
                     className="setup-hae-store"
                     href="https://apps.apple.com/us/app/health-auto-export-json-csv/id1115567069"
@@ -377,8 +408,7 @@ export function SetupWizard(props: Props) {
                   >
                     Health Auto Export - JSON+CSV
                   </a>{" "}
-                  by Lybron Sobers — not the look-alike HealthExport: AI
-                  Workout Data app.
+                  — not the look-alike HealthExport: AI Workout Data app.
                 </p>
                 <button
                   className="btn btn-accent"
@@ -394,7 +424,11 @@ export function SetupWizard(props: Props) {
                       <a className="btn btn-accent" href={deepLink}>
                         Open in Health Auto Export
                       </a>
-                      <CopyButton value={deepLink} label="setup link" />
+                      <CopyButton
+                        value={deepLink}
+                        label="setup link"
+                        idleText="Copy setup link"
+                      />
                     </div>
                     <p className="setup-hae-fallback">
                       If tapping does nothing (common in Chrome or in-app
@@ -435,30 +469,6 @@ export function SetupWizard(props: Props) {
                     </li>
                   ))}
                 </ul>
-              </div>
-            ) : null}
-
-            {tab === "apple" ? (
-              <div className="setup-tab-panel" role="tabpanel">
-                <FileDropzone
-                  accept=".xml,.zip,application/zip,text/xml"
-                  label="Choose Apple Health file"
-                  hint="export.zip or export.xml from Apple Health."
-                  busy={busy}
-                  onFile={(file) => void upload("/api/upload/health", file)}
-                />
-              </div>
-            ) : null}
-
-            {tab === "hevy" ? (
-              <div className="setup-tab-panel" role="tabpanel">
-                <FileDropzone
-                  accept=".csv,text/csv"
-                  label="Choose Hevy CSV"
-                  hint="Expected columns: start, end, type."
-                  busy={busy}
-                  onFile={(file) => void upload("/api/upload/hevy", file)}
-                />
               </div>
             ) : null}
 
