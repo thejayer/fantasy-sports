@@ -1047,6 +1047,60 @@ test.describe("hub smoke", () => {
     await expect(page.getByText(/What last week got right/i)).toBeVisible();
   });
 
+  test("shell polish: two-row header, opaque nav, credentialed manifest", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.addStyleTag({
+      content: `html{overflow-y:scroll!important}::-webkit-scrollbar{width:15px}`,
+    });
+    await page.goto("/");
+    const switcher = page.getByRole("navigation", { name: "Strictly Jayers apps" });
+    await expect(switcher.getByText("Hub", { exact: true })).toBeVisible();
+    await expect(switcher.getByText("Bets", { exact: true })).toBeVisible();
+    await expect(switcher.getByText("Fitness", { exact: true })).toBeVisible();
+    await expect(switcher.getByText("Vibe", { exact: true })).toBeVisible();
+    await expect(switcher.getByText("Portal")).toHaveCount(0);
+    const mark = page.locator(".sj-mark").first();
+    await expect(mark).toBeVisible();
+    const markBox = await mark.boundingBox();
+    expect(markBox).toBeTruthy();
+    expect(Math.abs(markBox!.width - markBox!.height)).toBeLessThan(2);
+    const brand = page.locator(".sj-side > .brand-mark").first();
+    const apps = page.locator(".sj-side-group-apps");
+    const brandBox = await brand.boundingBox();
+    const appsBox = await apps.boundingBox();
+    expect(appsBox!.y).toBeGreaterThan(brandBox!.y + 8);
+    const vibeClip = await switcher.evaluate((nav) => {
+      const vibe = [...nav.querySelectorAll("a, span")].find(
+        (el) => el.textContent?.trim() === "Vibe",
+      );
+      if (!vibe) return { missing: true, clipped: true };
+      const nr = nav.getBoundingClientRect();
+      const vr = vibe.getBoundingClientRect();
+      return {
+        missing: false,
+        clipped: vr.right > nr.right + 1 || vibe.scrollWidth > vibe.clientWidth + 1,
+        text: vibe.textContent?.trim(),
+      };
+    });
+    expect(vibeClip.missing).toBe(false);
+    expect(vibeClip.clipped).toBe(false);
+    expect(vibeClip.text).toBe("Vibe");
+    const cross = await page
+      .locator('link[rel="manifest"]')
+      .first()
+      .getAttribute("crossorigin");
+    expect(cross).toBe("use-credentials");
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const navBg = await page.locator(".mobile-nav").evaluate((el) => {
+      const bg = getComputedStyle(el).backgroundColor;
+      return { bg, alpha: bg.startsWith("rgba") ? bg : "opaque" };
+    });
+    expect(navBg.bg).toMatch(/rgb\(\s*7,\s*8,\s*11\s*\)/);
+    expect(navBg.alpha).toBe("opaque");
+  });
+
   test("AI fantasy power rankings (roadmap 7.16)", async ({ page }) => {
     await page.goto("/rankings/fantasy?league=football-main");
     await expect(

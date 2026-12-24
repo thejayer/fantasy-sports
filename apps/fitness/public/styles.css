@@ -470,7 +470,7 @@ button:disabled {
 .primary-button {
   background: var(--color-accent);
   border-color: var(--color-accent);
-  color: #fff;
+  color: var(--sj-on-accent, #0b0d10);
   box-shadow: 0 8px 16px color-mix(in srgb, var(--color-accent) 18%, transparent), 0 1px 2px rgba(60, 64, 67, 0.08);
 }
 
@@ -3553,8 +3553,9 @@ body[data-view="dashboard"] .topbar {
 }
 
 .brand,
-.brand-mark {
-  display: none;
+.brand-mark,
+.app-shell .nav-list {
+  display: none !important;
 }
 
 .nav-list {
@@ -3813,14 +3814,14 @@ body[data-view="dashboard"] .topbar {
 }
 
 .primary-button {
-  background: var(--color-text);
-  border: 2px solid var(--color-text);
-  color: var(--color-bg);
+  background: var(--color-accent);
+  border: 2px solid var(--color-accent);
+  color: var(--sj-on-accent, #0b0d10);
 }
 
 .primary-button:hover {
-  background: color-mix(in srgb, var(--color-text) 88%, transparent);
-  border-color: var(--color-text);
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
 }
 
 .ghost-button,
@@ -3950,21 +3951,26 @@ body.dark .page-hero {
     font-size: 13px;
   }
 
-  .sidebar .nav-list {
+  .sidebar .nav-list,
+  .nav-primary {
     display: flex;
-    flex-direction: column;
-    overflow: visible;
-    grid-auto-flow: unset;
-    grid-auto-columns: unset;
-    grid-template-columns: none;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent);
   }
 
-  .nav-primary {
-    flex-wrap: wrap;
+  .sidebar .nav-list::-webkit-scrollbar,
+  .nav-primary::-webkit-scrollbar {
+    display: none;
   }
 
   .nav-item,
   .nav-more-toggle {
+    flex: none;
     border-right: 0;
     border-bottom: 2px solid var(--color-divider);
   }

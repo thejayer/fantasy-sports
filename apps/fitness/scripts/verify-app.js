@@ -54,8 +54,8 @@ for (const file of requiredFiles) {
 const indexHtml = exists("app.html") ? read("app.html") : "";
 let previousIndex = -1;
 for (const script of requiredScripts) {
-  const marker = `<script src="${script}"></script>`;
-  const markerIndex = indexHtml.indexOf(marker);
+  const markerRe = new RegExp(`<script src="${script}(?:\\?v=\\d+)?"></script>`);
+  const markerIndex = indexHtml.search(markerRe);
   if (markerIndex === -1) {
     errors.push(`app.html does not load ${script}`);
   } else if (markerIndex < previousIndex) {
@@ -65,7 +65,7 @@ for (const script of requiredScripts) {
 }
 
 const syncSource = exists("sync.js") ? read("sync.js") : "";
-if (!syncSource.includes('script.src = "app.js"') && !syncSource.includes('src="app.js"')) {
+if (!/script\.src = "app\.js(\?v=\d+)?"/.test(syncSource) && !syncSource.includes('src="app.js"')) {
   errors.push("sync.js must load app.js after /api/me hydrate");
 }
 if (!indexHtml.includes('id="sjAccount"') || !indexHtml.includes("Sign out")) {
@@ -160,6 +160,21 @@ for (const file of requiredFiles.filter((file) => file !== "service-worker.js"))
 }
 if (!serviceWorker.includes("/api/") || !serviceWorker.includes("/_next/")) {
   errors.push("service-worker.js must bypass /api/ and /_next/");
+}
+if (!serviceWorker.includes("sj-fitness-v12")) {
+  errors.push("service-worker.js must bump the cache name to sj-fitness-v12");
+}
+if (!serviceWorker.includes("isShellRequest")) {
+  errors.push("service-worker.js must network-first HTML/CSS/JS so deploys replace the shell");
+}
+if (!indexHtml.includes("crossorigin=\"use-credentials\"")) {
+  errors.push("app.html manifest link must send credentials");
+}
+if (!indexHtml.includes("sj-mark")) {
+  errors.push("app.html must render the red SJ mark");
+}
+if (!indexHtml.includes("?v=12")) {
+  errors.push("app.html must cache-bust shell CSS/JS with ?v=12");
 }
 
 const appSource = [...requiredScripts, "app.js"].map((file) => read(file)).join("\n");

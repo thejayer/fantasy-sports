@@ -14,14 +14,26 @@ function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith("/login")) return true;
   if (pathname.startsWith("/api/auth")) return true;
   if (pathname.startsWith("/fonts/")) return true;
+  // SW update checks must not receive the login HTML as a "script".
+  if (pathname === "/service-worker.js") return true;
   if (isPublicMetadataPath(pathname)) return true;
   return false;
+}
+
+function noStoreShell(response: NextResponse) {
+  response.headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
+  return response;
 }
 
 function rewriteAppHome(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname === "/" || pathname === "/index.html") {
-    return NextResponse.rewrite(new URL("/app.html", request.url));
+    return noStoreShell(
+      NextResponse.rewrite(new URL("/app.html", request.url)),
+    );
+  }
+  if (pathname === "/service-worker.js") {
+    return noStoreShell(NextResponse.next());
   }
   return NextResponse.next();
 }

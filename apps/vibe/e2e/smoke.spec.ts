@@ -20,6 +20,30 @@ test.describe("vibe smoke", () => {
     ).toBeVisible();
   });
 
+  test("shell polish: two-row header, opaque bottom nav", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.addStyleTag({
+      content: `html{overflow-y:scroll!important}::-webkit-scrollbar{width:15px}`,
+    });
+    await page.goto("/settings");
+    const switcher = page.getByRole("navigation", { name: "Strictly Jayers apps" });
+    await expect(switcher.getByText("Hub", { exact: true })).toBeVisible();
+    await expect(switcher.getByText("Vibe", { exact: true })).toBeVisible();
+    await expect(page.locator(".sj-mark").first()).toBeVisible();
+    const brand = page.locator(".sj-side > .brand, .sj-side > .brand-mark").first();
+    const apps = page.locator(".sj-side-group-apps");
+    const brandBox = await brand.boundingBox();
+    const appsBox = await apps.boundingBox();
+    expect(appsBox!.y).toBeGreaterThan(brandBox!.y + 8);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const navBg = await page.locator(".bottom-nav").evaluate((el) => {
+      const bg = getComputedStyle(el).backgroundColor;
+      return { bg, alpha: bg.startsWith("rgba") ? bg : "opaque" };
+    });
+    expect(navBg.bg).toMatch(/rgb\(\s*7,\s*8,\s*11\s*\)/);
+    expect(navBg.alpha).toBe("opaque");
+  });
+
   test("workout detail has a timeline", async ({ page }) => {
     await page.goto("/");
     const first = page.locator("a.card-row").first();

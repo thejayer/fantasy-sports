@@ -129,9 +129,9 @@ export default async function RootLayout({
             </div>
             <SideNav
               label="Strictly Jayers"
+              className="sj-side-desktop-only"
               items={[
                 { label: "Home", href: "/" },
-                { label: "Fantasy", href: fantasyHubUrl, external: true },
                 { label: "Places", href: "/#destinations", external: true },
                 { label: "AI News", href: "/ai" },
                 { label: "People", href: "/people" },

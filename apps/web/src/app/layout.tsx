@@ -111,6 +111,11 @@ export default async function RootLayout({
         {/* Applies a saved theme override before first paint (roadmap 7.10). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: ACCENT_INIT_SCRIPT }} />
+        <link
+          rel="manifest"
+          href="/manifest.webmanifest"
+          crossOrigin="use-credentials"
+        />
       </head>
       <body className={archivo.className}>
         <div className="atmosphere" aria-hidden />
@@ -119,12 +124,12 @@ export default async function RootLayout({
             Skip to main content
           </a>
           <header className="site-header sj-side">
-            <Link href="/" className="brand-mark">
+            <a href={communityUrl} className="brand-mark">
               <span className="sj-mark" aria-hidden="true">
                 SJ
               </span>
               <span className="sj-brand-wordmark">Strictly Jayers</span>
-            </Link>
+            </a>
             <div className="sj-side-group sj-side-group-apps">
               <p className="sj-side-label">Apps</p>
               <AppSwitcher

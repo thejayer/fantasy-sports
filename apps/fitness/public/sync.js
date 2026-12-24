@@ -118,7 +118,7 @@
         return;
       }
       const script = document.createElement("script");
-      script.src = "app.js";
+      script.src = "app.js?v=12";
       script.dataset.sjFitnessApp = "1";
       script.onload = () => resolve();
       script.onerror = () => reject(new Error("failed to load app.js"));

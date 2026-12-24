@@ -22,8 +22,14 @@ describe("roadmap 3.6 polish surface", () => {
 
   it("exposes robots, manifest, and opengraph image modules", () => {
     expect(existsSync(path.join(APP_DIR, "robots.ts"))).toBe(true);
-    expect(existsSync(path.join(APP_DIR, "manifest.ts"))).toBe(true);
+    expect(
+      existsSync(path.join(APP_DIR, "manifest.webmanifest/route.ts")),
+    ).toBe(true);
+    expect(existsSync(path.join(APP_DIR, "manifest.ts"))).toBe(false);
     expect(existsSync(path.join(APP_DIR, "opengraph-image.tsx"))).toBe(true);
+    const layout = readFileSync(path.join(APP_DIR, "layout.tsx"), "utf8");
+    expect(layout).toMatch(/rel="manifest"/);
+    expect(layout).toMatch(/crossOrigin="use-credentials"/);
   });
 
   it("keeps opengraph and icon routes outside the auth matcher", () => {
@@ -66,6 +72,27 @@ describe("roadmap 3.6 polish surface", () => {
     expect(
       existsSync(path.join(WEB_ROOT, "scripts/check-bundle-budget.mjs")),
     ).toBe(true);
+  });
+
+  it("uses Hub in the app switcher and AA on-accent text", () => {
+    const switcher = readFileSync(
+      path.join(WEB_ROOT, "src/components/AppSwitcher.tsx"),
+      "utf8",
+    );
+    expect(switcher).toMatch(/label: "Hub"/);
+    expect(switcher).not.toMatch(/label: "Portal"/);
+    const tokens = readFileSync(
+      path.join(WEB_ROOT, "../../packages/sj-ui/tokens.css"),
+      "utf8",
+    );
+    expect(tokens).toMatch(/--sj-on-accent:\s*#0b0d10/);
+    expect(tokens).toMatch(/--sj-accent:\s*#ec3013/);
+    const components = readFileSync(
+      path.join(WEB_ROOT, "../../packages/sj-ui/components.css"),
+      "utf8",
+    );
+    expect(components).toMatch(/grid-template-areas:[\s\S]*"brand foot"[\s\S]*"apps apps"/);
+    expect(components).toMatch(/background-color:\s*#07080b/);
   });
 
   it("ships a post-build HTML document budget check (roadmap 7.11)", () => {
