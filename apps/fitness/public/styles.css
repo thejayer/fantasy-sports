@@ -1897,8 +1897,8 @@ textarea:focus-visible {
 }
 
 .tag {
-  color: #fff;
-  background: var(--color-accent);
+  color: var(--sj-on-accent, #0b0d10);
+  background: var(--sj-accent, var(--color-accent));
   border-radius: 999px;
   padding: 5px 9px;
   font-size: var(--text-label);

@@ -215,6 +215,60 @@ test.describe("fitness smoke", () => {
     const cta = page.getByRole("button", { name: /Log session/ }).first();
     const color = await cta.evaluate((el) => getComputedStyle(el).color);
     expect(color).toBe("rgb(11, 13, 16)");
+    const tag = page.locator(".tag").first();
+    await expect(tag).toBeVisible();
+    const tagStyles = await tag.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { bg: s.backgroundColor, color: s.color };
+    });
+    expect(tagStyles.color).toBe("rgb(11, 13, 16)");
+    expect(tagStyles.bg).toBe("rgb(236, 48, 19)");
+  });
+
+  test.describe("service worker signed-in", () => {
+    test.use({ serviceWorkers: "allow" });
+
+    test("install does not cache login HTML or loop reloads", async ({ page }) => {
+      let loads = 0;
+      page.on("load", () => {
+        loads += 1;
+      });
+      await page.goto("/");
+      await expect(page.locator("body[data-fitness-ready='1']")).toBeVisible({
+        timeout: 15_000,
+      });
+      await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), {
+        timeout: 15_000,
+      });
+      await page.waitForTimeout(800);
+      const afterInstall = loads;
+      await page.reload();
+      await expect(page.locator("body[data-fitness-ready='1']")).toBeVisible({
+        timeout: 15_000,
+      });
+      await page.waitForTimeout(800);
+      expect(loads - afterInstall).toBe(1);
+
+      const cached = await page.evaluate(async () => {
+        const names = await caches.keys();
+        const rows = [];
+        for (const name of names) {
+          const cache = await caches.open(name);
+          const keys = await cache.keys();
+          for (const req of keys) {
+            const res = await cache.match(req);
+            const text = res ? await res.clone().text() : "";
+            rows.push({
+              url: req.url,
+              login: /Continue with Google/i.test(text),
+            });
+          }
+        }
+        return { names, rows };
+      });
+      expect(cached.names).toEqual(["sj-fitness-v13"]);
+      expect(cached.rows.some((row) => row.login)).toBe(false);
+    });
   });
 
   test("PWA manifest uses Signal Red, not Texas Tech red", async ({ request }) => {

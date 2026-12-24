@@ -45,7 +45,8 @@
   color: var(--sj-on-accent);
 }
 .acct-btn-primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--sj-accent) 88%, var(--sj-text));
+  background: var(--sj-accent-hover);
+  color: var(--sj-on-accent);
 }
 .acct-btn-danger {
   background: transparent;
