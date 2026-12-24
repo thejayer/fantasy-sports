@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { CopyField } from "@/components/CopyButton";
+import { CopyButton, CopyField } from "@/components/CopyButton";
 import { FileDropzone } from "@/components/FileDropzone";
 import {
   buildHealthExportDeepLink,
@@ -368,7 +368,17 @@ export function SetupWizard(props: Props) {
               <div className="setup-tab-panel" role="tabpanel">
                 <p className="lede">
                   Recommended for iPhone. Create a token, then open Health Auto
-                  Export with the automation pre-filled.
+                  Export with the automation pre-filled. Install{" "}
+                  <a
+                    className="setup-hae-store"
+                    href="https://apps.apple.com/us/app/health-auto-export-json-csv/id1115567069"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Health Auto Export - JSON+CSV
+                  </a>{" "}
+                  by Lybron Sobers — not the look-alike HealthExport: AI
+                  Workout Data app.
                 </p>
                 <button
                   className="btn btn-accent"
@@ -380,9 +390,19 @@ export function SetupWizard(props: Props) {
                 </button>
                 {token && deepLink ? (
                   <div className="setup-hae-live">
-                    <a className="btn btn-accent" href={deepLink}>
-                      Open in Health Auto Export
-                    </a>
+                    <div className="setup-hae-actions">
+                      <a className="btn btn-accent" href={deepLink}>
+                        Open in Health Auto Export
+                      </a>
+                      <CopyButton value={deepLink} label="setup link" />
+                    </div>
+                    <p className="setup-hae-fallback">
+                      If tapping does nothing (common in Chrome or in-app
+                      browsers on iPhone), copy the setup link and paste it
+                      into Safari&apos;s address bar (or Apple Shortcuts → Open
+                      URLs), or copy the three fields below into a REST API
+                      automation manually.
+                    </p>
                     <p className="muted">
                       This link carries the one-time token. Review the
                       automation in the app, enable it, then run Manual Export

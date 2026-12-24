@@ -53,6 +53,10 @@ test.describe("guided setup", () => {
     expect(html).not.toContain("com.HealthExport");
     expect(html).not.toMatch(/Bearer vs_/);
 
+    const step2Html = await request.get("/setup?step=2").then((res) => res.text());
+    expect(step2Html).not.toContain("com.HealthExport");
+    expect(step2Html).not.toMatch(/Bearer vs_/);
+
     await page.goto("/setup");
     await expect(page.getByRole("heading", { name: /connect github/i })).toBeVisible();
     await page.getByRole("button", { name: /^skip for now$/i }).click();
@@ -61,6 +65,16 @@ test.describe("guided setup", () => {
     await expect(
       page.getByRole("status").filter({ hasText: /waiting for your first workout/i }),
     ).toBeVisible();
+
+    const store = page.getByRole("link", { name: /health auto export - json\+csv/i });
+    await expect(store).toBeVisible();
+    await expect(store).toHaveAttribute(
+      "href",
+      "https://apps.apple.com/us/app/health-auto-export-json-csv/id1115567069",
+    );
+    await expect(store).toHaveAttribute("target", "_blank");
+    await expect(store).toHaveAttribute("rel", /noopener/);
+    await expect(page.getByText(/by lybron sobers/i)).toBeVisible();
 
     await page.getByRole("button", { name: /copy endpoint url/i }).click();
     await expect(page.getByRole("button", { name: /endpoint url copied/i })).toBeVisible();
@@ -77,6 +91,24 @@ test.describe("guided setup", () => {
     expect(href).not.toMatch(/(?:^|&)enabled=/);
     const tokenPart = href!.split("Bearer%20")[1] ?? "";
     expect(tokenPart).not.toContain(",");
+
+    const copySetup = page.getByRole("button", { name: /copy setup link/i });
+    await expect(copySetup).toBeVisible();
+    await copySetup.click();
+    await expect(page.getByRole("button", { name: /setup link copied/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /setup link copied/i })).toHaveText(
+      "Copied!",
+    );
+    await expect(
+      page.getByText(/if tapping does nothing \(common in chrome or in-app browsers on iphone\)/i),
+    ).toBeVisible();
+    await expect(page.getByText(/safari's address bar/i)).toBeVisible();
+    await expect(page.getByText(/apple shortcuts/i)).toBeVisible();
+
+    const bodyText = await page.locator("body").innerText();
+    expect(bodyText).not.toContain("com.HealthExport://");
+    const bodyContent = await page.locator("body").evaluate((el) => el.textContent ?? "");
+    expect(bodyContent).not.toContain("com.HealthExport://");
 
     await page.getByRole("button", { name: /3\s*ready/i }).click();
     await expect(page.getByRole("heading", { name: /^ready$/i })).toBeVisible();
