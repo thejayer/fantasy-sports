@@ -8,11 +8,18 @@ type Props = {
   value: string;
   label: string;
   disabled?: boolean;
+  /** Visible idle label. Defaults to "Copy"; use a longer phrase on narrow stacked buttons. */
+  idleText?: string;
 };
 
 type Cue = "idle" | "copied" | "failed";
 
-export function CopyButton({ value, label, disabled }: Props) {
+export function CopyButton({
+  value,
+  label,
+  disabled,
+  idleText = "Copy",
+}: Props) {
   const [cue, setCue] = useState<Cue>("idle");
   const resetRef = useRef<number | null>(null);
 
@@ -60,7 +67,7 @@ export function CopyButton({ value, label, disabled }: Props) {
             : `Copy ${label}`
       }
     >
-      {copied ? "Copied!" : failed ? "Copy failed" : "Copy"}
+      {copied ? "Copied!" : failed ? "Copy failed" : idleText}
     </button>
   );
 }
