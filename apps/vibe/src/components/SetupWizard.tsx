@@ -51,6 +51,8 @@ const ERROR_COPY: Record<string, string> = {
     "GitHub OAuth is not configured on this host. Use a personal access token in Settings, or skip for now.",
 };
 
+const REFRESH_RETRY_MSG = "Still waiting — could not refresh yet.";
+
 type MePayload = {
   workouts?: number;
   github?: { login?: string | null; connected?: boolean };
@@ -79,12 +81,17 @@ export function SetupWizard(props: Props) {
   const [busy, setBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
 
+  const clearRefreshRetry = useCallback(() => {
+    setStatus((s) => (s === REFRESH_RETRY_MSG ? null : s));
+  }, []);
+
   const go = useCallback(
     (next: SetupStep) => {
+      clearRefreshRetry();
       setStep(next);
       router.replace(`/setup?step=${next}`, { scroll: false });
     },
-    [router],
+    [clearRefreshRetry, router],
   );
 
   const readMe = useCallback(async (): Promise<MePayload | null> => {
@@ -98,13 +105,17 @@ export function SetupWizard(props: Props) {
     }
   }, []);
 
-  const applyMe = useCallback((body: MePayload) => {
-    if (typeof body.workouts === "number") setWorkouts(body.workouts);
-    if (body.github) {
-      setGithubConnected(Boolean(body.github.connected || body.github.login));
-      if (body.github.login) setGithubLogin(body.github.login);
-    }
-  }, []);
+  const applyMe = useCallback(
+    (body: MePayload) => {
+      clearRefreshRetry();
+      if (typeof body.workouts === "number") setWorkouts(body.workouts);
+      if (body.github) {
+        setGithubConnected(Boolean(body.github.connected || body.github.login));
+        if (body.github.login) setGithubLogin(body.github.login);
+      }
+    },
+    [clearRefreshRetry],
+  );
 
   useEffect(() => {
     if (step !== 2 || workouts > 0) return;
@@ -185,7 +196,7 @@ export function SetupWizard(props: Props) {
       applyMe(body);
       return;
     }
-    setStatus("Still waiting — could not refresh yet.");
+    setStatus(REFRESH_RETRY_MSG);
   }
 
   async function finish() {

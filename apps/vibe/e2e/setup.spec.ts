@@ -141,6 +141,14 @@ test.describe("guided setup", () => {
     await expect(
       page.getByRole("status").filter({ hasText: /got it — 2 workouts synced/i }),
     ).toBeVisible();
+    await expect(page.getByText(/still waiting — could not refresh yet/i)).toHaveCount(0);
+
+    fail = true;
+    await page.getByRole("button", { name: /check now/i }).click();
+    await expect(page.getByText(/still waiting — could not refresh yet/i)).toBeVisible();
+    await page.getByRole("button", { name: /3\s*ready/i }).click();
+    await expect(page.getByRole("heading", { name: /^ready$/i })).toBeVisible();
+    await expect(page.getByText(/still waiting — could not refresh yet/i)).toHaveCount(0);
     await page.unroute("**/api/me");
   });
 
