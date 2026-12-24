@@ -1,5 +1,5 @@
 // @ts-nocheck -- ServiceWorkerGlobalScope is a separate lib from DOM.
-const cacheName = "sj-fitness-v12";
+const cacheName = "sj-fitness-v13";
 const appShell = [
   "./",
   "./app.html",
@@ -46,9 +46,25 @@ function isShellRequest(request) {
   );
 }
 
+function isCacheable(response) {
+  return Boolean(response && response.ok && !response.redirected);
+}
+
+function precache(cache, url) {
+  return fetch(url, { cache: "no-store", redirect: "manual" })
+    .then((response) => {
+      if (isCacheable(response)) return cache.put(url, response);
+    })
+    .catch(() => undefined);
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(appShell)));
-  self.skipWaiting();
+  event.waitUntil(
+    caches
+      .open(cacheName)
+      .then((cache) => Promise.all(appShell.map((url) => precache(cache, url))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -68,8 +84,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(cacheName).then((cache) => cache.put(event.request, copy));
+          if (isCacheable(response)) {
+            const copy = response.clone();
+            caches.open(cacheName).then((cache) => cache.put(event.request, copy));
+          }
           return response;
         })
         .catch(() => caches.match(event.request)),
@@ -81,8 +99,10 @@ self.addEventListener("fetch", (event) => {
       (cached) =>
         cached ||
         fetch(event.request).then((response) => {
-          const copy = response.clone();
-          caches.open(cacheName).then((cache) => cache.put(event.request, copy));
+          if (isCacheable(response)) {
+            const copy = response.clone();
+            caches.open(cacheName).then((cache) => cache.put(event.request, copy));
+          }
           return response;
         }),
     ),

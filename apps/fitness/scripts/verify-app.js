@@ -161,8 +161,11 @@ for (const file of requiredFiles.filter((file) => file !== "service-worker.js"))
 if (!serviceWorker.includes("/api/") || !serviceWorker.includes("/_next/")) {
   errors.push("service-worker.js must bypass /api/ and /_next/");
 }
-if (!serviceWorker.includes("sj-fitness-v12")) {
-  errors.push("service-worker.js must bump the cache name to sj-fitness-v12");
+if (!serviceWorker.includes("sj-fitness-v13")) {
+  errors.push("service-worker.js must bump the cache name to sj-fitness-v13");
+}
+if (!serviceWorker.includes("isCacheable") || !serviceWorker.includes("response.ok && !response.redirected")) {
+  errors.push("service-worker.js must skip redirected/non-OK responses so login HTML is never cached as the shell");
 }
 if (!serviceWorker.includes("isShellRequest")) {
   errors.push("service-worker.js must network-first HTML/CSS/JS so deploys replace the shell");
@@ -173,8 +176,8 @@ if (!indexHtml.includes("crossorigin=\"use-credentials\"")) {
 if (!indexHtml.includes("sj-mark")) {
   errors.push("app.html must render the red SJ mark");
 }
-if (!indexHtml.includes("?v=12")) {
-  errors.push("app.html must cache-bust shell CSS/JS with ?v=12");
+if (!indexHtml.includes("?v=13")) {
+  errors.push("app.html must cache-bust shell CSS/JS with ?v=13");
 }
 
 const appSource = [...requiredScripts, "app.js"].map((file) => read(file)).join("\n");

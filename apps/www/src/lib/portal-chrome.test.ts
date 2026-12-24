@@ -108,4 +108,17 @@ describe("portal chrome after Phase E audit", () => {
     expect(css).not.toMatch(/\.news-card\s*\{[^}]*min-height:\s*14rem/);
     expect(css).toMatch(/\.watch-stage-player \{[\s\S]*?position:\s*sticky/);
   });
+
+  it("uses the shared on-accent hover for account primary buttons", () => {
+    const css = readFileSync(path.join(APP_DIR, "account.css"), "utf8");
+    expect(css).toMatch(
+      /\.acct-btn-primary:hover:not\(:disabled\)\s*\{[^}]*background:\s*var\(--sj-accent-hover\)/,
+    );
+    expect(css).toMatch(
+      /\.acct-btn-primary:hover:not\(:disabled\)\s*\{[^}]*color:\s*var\(--sj-on-accent\)/,
+    );
+    expect(css).not.toMatch(
+      /\.acct-btn-primary:hover:not\(:disabled\)\s*\{[^}]*color-mix\(in srgb,\s*var\(--sj-accent\)/,
+    );
+  });
 });
