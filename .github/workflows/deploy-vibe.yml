@@ -61,6 +61,10 @@ on:
         required: true
         default: "0"
 
+concurrency:
+  group: deploy-vibe
+  cancel-in-progress: false
+
 permissions:
   contents: read
   id-token: write

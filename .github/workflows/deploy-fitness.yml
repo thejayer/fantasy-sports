@@ -56,6 +56,10 @@ on:
         required: true
         default: "0"
 
+concurrency:
+  group: deploy-fitness
+  cancel-in-progress: false
+
 permissions:
   contents: read
   id-token: write

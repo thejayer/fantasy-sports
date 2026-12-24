@@ -60,6 +60,10 @@ on:
         required: false
         default: ""
 
+concurrency:
+  group: deploy-hub
+  cancel-in-progress: false
+
 permissions:
   contents: read
   id-token: write
