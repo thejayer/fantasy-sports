@@ -17,6 +17,7 @@ import {
   HEALTH_EXPORT_CHECKLIST,
   healthExportHeaderValue,
 } from "@/lib/health-export-link";
+import { parseResponseJson } from "@/lib/parse-response-json";
 import type { SetupStep } from "@/lib/setup-step";
 import { isValidTimeZone } from "@/lib/timezone";
 
@@ -87,9 +88,14 @@ export function SetupWizard(props: Props) {
   );
 
   const readMe = useCallback(async (): Promise<MePayload | null> => {
-    const res = await fetch("/api/me", { credentials: "same-origin" });
-    if (!res.ok) return null;
-    return (await res.json()) as MePayload;
+    try {
+      const res = await fetch("/api/me", { credentials: "same-origin" });
+      const { data, error } = await parseResponseJson<MePayload>(res);
+      if (error || !data) return null;
+      return data;
+    } catch {
+      return null;
+    }
   }, []);
 
   const applyMe = useCallback((body: MePayload) => {
@@ -126,14 +132,20 @@ export function SetupWizard(props: Props) {
     setStatus(null);
     try {
       const res = await fetch("/api/token", { method: "POST" });
-      const body = (await res.json()) as { token?: string; prefix?: string; error?: string };
-      if (body.token) {
-        setToken(body.token);
-        setTokenPrefix(body.prefix ?? body.token.slice(0, 7));
+      const { data, error } = await parseResponseJson<{
+        token?: string;
+        prefix?: string;
+        error?: string;
+      }>(res);
+      if (data?.token) {
+        setToken(data.token);
+        setTokenPrefix(data.prefix ?? data.token.slice(0, 7));
         setStatus("Token created. Copy it now — it is shown once.");
       } else {
-        setStatus(body.error || "Could not create token.");
+        setStatus(data?.error || error || "Could not create token.");
       }
+    } catch {
+      setStatus("Could not create token.");
     } finally {
       setBusy(false);
     }
@@ -146,19 +158,34 @@ export function SetupWizard(props: Props) {
       const form = new FormData();
       form.set("file", file);
       const res = await fetch(path, { method: "POST", body: form });
-      const body = (await res.json()) as { added?: number; parsed?: number; error?: string };
-      if (!res.ok) {
-        setStatus(body.error || "Upload failed.");
+      const { data, error } = await parseResponseJson<{
+        added?: number;
+        parsed?: number;
+        error?: string;
+      }>(res);
+      if (error || !data) {
+        setStatus(data?.error || error || "Upload failed.");
         return;
       }
-      const imported = body.added ?? body.parsed ?? 0;
+      const imported = data.added ?? data.parsed ?? 0;
       setStatus(`Imported ${imported} workout${imported === 1 ? "" : "s"}.`);
       const me = await readMe();
       if (me) applyMe(me);
       else if (imported > 0) setWorkouts((n) => n + imported);
+    } catch {
+      setStatus("Upload failed.");
     } finally {
       setBusy(false);
     }
+  }
+
+  async function checkNow() {
+    const body = await readMe();
+    if (body) {
+      applyMe(body);
+      return;
+    }
+    setStatus("Still waiting — could not refresh yet.");
   }
 
   async function finish() {
@@ -430,7 +457,7 @@ export function SetupWizard(props: Props) {
             <button
               className="btn"
               type="button"
-              onClick={() => void readMe().then((body) => body && applyMe(body))}
+              onClick={() => void checkNow()}
             >
               Check now
             </button>

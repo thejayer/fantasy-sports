@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import { clearCopyReset, scheduleCopyReset } from "@/lib/copy-reset";
 
 type Props = {
   value: string;
@@ -8,19 +10,41 @@ type Props = {
   disabled?: boolean;
 };
 
+type Cue = "idle" | "copied" | "failed";
+
 export function CopyButton({ value, label, disabled }: Props) {
-  const [copied, setCopied] = useState(false);
+  const [cue, setCue] = useState<Cue>("idle");
+  const resetRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      clearCopyReset(resetRef.current);
+    };
+  }, []);
+
+  function scheduleReset() {
+    resetRef.current = scheduleCopyReset(resetRef.current, () => {
+      resetRef.current = null;
+      setCue("idle");
+    });
+  }
 
   async function copy() {
     if (!value || disabled) return;
     try {
+      if (typeof navigator.clipboard?.writeText !== "function") {
+        throw new Error("clipboard unavailable");
+      }
       await navigator.clipboard.writeText(value);
+      setCue("copied");
     } catch {
-      return;
+      setCue("failed");
     }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    scheduleReset();
   }
+
+  const copied = cue === "copied";
+  const failed = cue === "failed";
 
   return (
     <button
@@ -28,9 +52,15 @@ export function CopyButton({ value, label, disabled }: Props) {
       className="btn"
       disabled={disabled || !value}
       onClick={() => void copy()}
-      aria-label={copied ? `${label} copied` : `Copy ${label}`}
+      aria-label={
+        copied
+          ? `${label} copied`
+          : failed
+            ? `${label} copy failed`
+            : `Copy ${label}`
+      }
     >
-      {copied ? "Copied!" : "Copy"}
+      {copied ? "Copied!" : failed ? "Copy failed" : "Copy"}
     </button>
   );
 }

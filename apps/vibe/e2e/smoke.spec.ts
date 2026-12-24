@@ -42,14 +42,13 @@ test.describe("vibe smoke", () => {
     });
     expect(navBg.bg).toMatch(/rgb\(\s*7,\s*8,\s*11\s*\)/);
     expect(navBg.alpha).toBe("opaque");
-    const pre = page.locator("#hae-help pre");
-    await pre.scrollIntoViewIfNeeded();
-    const preStyles = await pre.evaluate((el) => {
+    const check = page.locator("#hae-help .setup-check");
+    await check.scrollIntoViewIfNeeded();
+    const checkStyles = await check.locator("li").first().evaluate((el) => {
       const s = getComputedStyle(el);
-      return { bg: s.backgroundColor, color: s.color };
+      return { color: s.color };
     });
-    expect(preStyles.bg).toBe("rgb(18, 21, 26)");
-    expect(preStyles.color).toBe("rgb(245, 246, 248)");
+    expect(checkStyles.color).toBe("rgb(245, 246, 248)");
   });
 
   test("workout detail has a timeline", async ({ page }) => {

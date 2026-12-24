@@ -4,7 +4,10 @@ import { redirect } from "next/navigation";
 import { Chrome } from "@/components/Chrome";
 import { CopyField } from "@/components/CopyButton";
 import { SettingsForms } from "@/components/SettingsForms";
-import { healthIngestUrl } from "@/lib/health-export-link";
+import {
+  HEALTH_EXPORT_CHECKLIST,
+  healthIngestUrl,
+} from "@/lib/health-export-link";
 import { loadVibe } from "@/lib/load";
 import { getVibeSiteConfig } from "@/lib/site";
 
@@ -64,18 +67,19 @@ export default async function SettingsPage() {
               label="Header value"
               name="header value"
               value="Bearer <your ingest token>"
+              masked
             />
           </div>
-          <pre>{`Automation type   REST API
-Data type         Workouts
-Export format     JSON
-Export version    Version 2
-Include routes    Off
-Workout metrics   Off
-Batch requests    On
-URL               ${ingestUrl}
-Header            Authorization
-Value             Bearer <your ingest token>`}</pre>
+          <ul className="setup-check" aria-label="Health Auto Export settings">
+            <li>
+              <span>REST API</span>
+            </li>
+            {HEALTH_EXPORT_CHECKLIST.map((row) => (
+              <li key={row.label}>
+                <span>{row.label}</span>
+              </li>
+            ))}
+          </ul>
           <p className="muted">
             The app sets Content-Type. You can also send{" "}
             <code>X-Vibe-Token</code> or <code>api-key</code>. Manual Export a
