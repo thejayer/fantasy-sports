@@ -11,7 +11,11 @@ import { createHash } from "crypto";
 import { promises as fs } from "fs";
 import path from "path";
 
-import { hubDataRoot } from "@/lib/hub-paths";
+import {
+  assertSafeLeagueId,
+  hubDataRoot,
+  resolveUnderRoot,
+} from "@/lib/hub-paths";
 import { emptyPrefs, type MemberPrefs } from "@/lib/member-prefs";
 
 export function emailKey(email: string): string {
@@ -19,7 +23,13 @@ export function emailKey(email: string): string {
 }
 
 function prefsPath(leagueId: string, email: string): string {
-  return path.join(hubDataRoot(), leagueId, "member_prefs", `${emailKey(email)}.json`);
+  const safeLeague = assertSafeLeagueId(leagueId);
+  return resolveUnderRoot(
+    hubDataRoot(),
+    safeLeague,
+    "member_prefs",
+    `${emailKey(email)}.json`,
+  );
 }
 
 export async function readMemberPrefs(leagueId: string, email: string): Promise<MemberPrefs> {

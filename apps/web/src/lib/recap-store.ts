@@ -7,7 +7,12 @@
 import { promises as fs } from "fs";
 import path from "path";
 
-import { dataRoots, hubDataRoot } from "@/lib/hub-paths";
+import {
+  assertSafeLeagueId,
+  dataRoots,
+  hubDataRoot,
+  resolveUnderRoot,
+} from "@/lib/hub-paths";
 import { parseRecapArticle, type RecapArticle } from "@/lib/recap";
 
 export function recapFilePath(
@@ -16,7 +21,17 @@ export function recapFilePath(
   season: number,
   period: number,
 ): string {
-  return path.join(root, leagueId, String(season), "recaps", `${period}.json`);
+  const safeLeague = assertSafeLeagueId(leagueId);
+  if (!Number.isInteger(season) || !Number.isInteger(period)) {
+    throw new Error("Invalid recap season or period");
+  }
+  return resolveUnderRoot(
+    root,
+    safeLeague,
+    String(season),
+    "recaps",
+    `${period}.json`,
+  );
 }
 
 async function atomicWrite(filePath: string, payload: unknown): Promise<void> {
@@ -57,9 +72,13 @@ export async function listRecapPeriods(
   leagueId: string,
   season: number,
 ): Promise<number[]> {
+  const safeLeague = assertSafeLeagueId(leagueId);
+  if (!Number.isInteger(season)) {
+    throw new Error(`Invalid season: ${season}`);
+  }
   const found = new Set<number>();
   for (const root of dataRoots()) {
-    const dir = path.join(root, leagueId, String(season), "recaps");
+    const dir = resolveUnderRoot(root, safeLeague, String(season), "recaps");
     let names: string[] = [];
     try {
       names = await fs.readdir(dir);

@@ -1,7 +1,9 @@
 import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 
+import { emailOnAllowlist } from "@/lib/auth-gate";
 import { githubIsStale } from "@/lib/github";
+import { devBypassEnabled } from "@/lib/session";
 import { listVibeUserEmails, readVibeDocument } from "@/lib/vibe-store";
 import { syncGithubForActor } from "@/lib/sync-github";
 
@@ -37,6 +39,10 @@ export async function POST(request: Request) {
   let failed = 0;
   for (const email of emails) {
     try {
+      if (!devBypassEnabled() && !(await emailOnAllowlist(email))) {
+        skipped += 1;
+        continue;
+      }
       const doc = await readVibeDocument(email);
       if (!doc?.github.access_token_enc) {
         skipped += 1;

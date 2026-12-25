@@ -82,15 +82,42 @@ export async function handleAccessRequest(
   }
 
   const stores = defaultAccessRequestRateStores();
+  const ipStore = deps.ipStore ?? stores.ip;
+  const emailStore = deps.emailStore ?? stores.email;
+  const instanceStore = deps.instanceStore ?? stores.instance;
+
+  if (honeypot) {
+    const ipOnly = ipStore.take(clientIpKey(request), deps.now);
+    if (!ipOnly.ok) {
+      logStatus("rate-limited");
+      return json(
+        429,
+        { ok: false, error: "rate_limited" },
+        { "retry-after": String(ipOnly.retryAfterSec) },
+      );
+    }
+    const smtp = readSmtpConfig(env);
+    if (!smtp.ok) {
+      logStatus("unconfigured");
+      return json(503, {
+        ok: false,
+        error: "unavailable",
+        message: ACCESS_REQUEST_UNAVAILABLE,
+      });
+    }
+    logStatus("dropped");
+    return accepted();
+  }
+
   const limited = takeAccessRequestSlots({
     ipKey: clientIpKey(request),
     emailKey: validated.ok
       ? `email:${validated.value.email}`
       : "email:dropped",
     now: deps.now,
-    ipStore: deps.ipStore ?? stores.ip,
-    emailStore: deps.emailStore ?? stores.email,
-    instanceStore: deps.instanceStore ?? stores.instance,
+    ipStore,
+    emailStore,
+    instanceStore,
   });
   if (!limited.ok) {
     logStatus("rate-limited");
@@ -109,11 +136,6 @@ export async function handleAccessRequest(
       error: "unavailable",
       message: ACCESS_REQUEST_UNAVAILABLE,
     });
-  }
-
-  if (honeypot) {
-    logStatus("dropped");
-    return accepted();
   }
   if (!validated.ok) {
     return json(400, { ok: false, error: "invalid", fields: validated.fields });

@@ -7,7 +7,11 @@
 import { promises as fs } from "fs";
 import path from "path";
 
-import { hubDataRoot } from "@/lib/hub-paths";
+import {
+  assertSafeLeagueId,
+  hubDataRoot,
+  resolveUnderRoot,
+} from "@/lib/hub-paths";
 
 export type InjuryDigestFile = {
   schema_version: 1;
@@ -21,7 +25,16 @@ export type InjuryDigestFile = {
 const MAX_IDS = 2000;
 
 function digestPath(leagueId: string, season: number): string {
-  return path.join(hubDataRoot(), leagueId, String(season), "injury_digest.json");
+  const safeLeague = assertSafeLeagueId(leagueId);
+  if (!Number.isInteger(season)) {
+    throw new Error(`Invalid season: ${season}`);
+  }
+  return resolveUnderRoot(
+    hubDataRoot(),
+    safeLeague,
+    String(season),
+    "injury_digest.json",
+  );
 }
 
 async function atomicWrite(filePath: string, payload: unknown): Promise<void> {

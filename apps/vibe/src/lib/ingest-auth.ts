@@ -1,27 +1,30 @@
+import { emailOnAllowlist } from "@/lib/auth-gate";
 import {
   extractIngestToken,
+  hashIngestToken,
   ingestTokenMatches,
 } from "@/lib/ingest-token";
 import type { VibeActor } from "@/lib/session";
-import { listVibeUserEmails, readVibeDocument } from "@/lib/vibe-store";
+import { lookupEmailByTokenHash, readVibeDocument } from "@/lib/vibe-store";
 
 export async function actorForIngestRequest(
   request: Request,
 ): Promise<VibeActor | null> {
   const token = extractIngestToken(request);
   if (!token) return null;
-  const emails = await listVibeUserEmails();
-  for (const email of emails) {
-    const doc = await readVibeDocument(email);
-    if (!doc) continue;
-    if (ingestTokenMatches(token, doc.ingest.token_hash)) {
-      return {
-        email,
-        name: doc.display_name,
-        image: doc.image_url,
-        source: "session",
-      };
-    }
+  const email = await lookupEmailByTokenHash(hashIngestToken(token));
+  if (!email) return null;
+  if (process.env.AUTH_DEV_BYPASS !== "1" && !(await emailOnAllowlist(email))) {
+    return null;
   }
-  return null;
+  const doc = await readVibeDocument(email);
+  if (!doc || !ingestTokenMatches(token, doc.ingest.token_hash)) {
+    return null;
+  }
+  return {
+    email,
+    name: doc.display_name,
+    image: doc.image_url,
+    source: "session",
+  };
 }

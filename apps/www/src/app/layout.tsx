@@ -14,6 +14,7 @@ import {
 } from "@/lib/www-gate";
 import { getSiteConfig } from "@/lib/site";
 import { AppSwitcher } from "@/components/AppSwitcher";
+import { MobileNav } from "@/components/MobileNav";
 import { SideNav } from "@/components/SideNav";
 import localFont from "next/font/local";
 import type { Metadata } from "next";
@@ -161,6 +162,18 @@ export default async function RootLayout({
             </div>
           </header>
           <div id="content">{children}</div>
+          <MobileNav
+            items={[
+              { label: "Home", href: "/" },
+              { label: "AI", href: "/ai" },
+              { label: "People", href: "/people" },
+              { label: "Watch", href: "/watch" },
+              { label: "Palworld", href: "/palworld" },
+              ...(casinoEnabled
+                ? [{ label: "Casino", href: "/casino", anchor: true }]
+                : []),
+            ]}
+          />
         </div>
         )}
       </body>

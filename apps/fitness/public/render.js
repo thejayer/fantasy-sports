@@ -52,12 +52,12 @@ const renderWeek = () => {
     .map(
       (item) => `
     <article class="week-day">
-      <strong>${item.day}</strong>
+      <strong>${escapeHtml(item.day)}</strong>
       <div>
-        <strong>${item.title}</strong>
-        <span>${item.detail}</span>
+        <strong>${escapeHtml(item.title)}</strong>
+        <span>${escapeHtml(item.detail)}</span>
       </div>
-      <span class="tag">${item.tag}</span>
+      <span class="tag">${escapeHtml(item.tag)}</span>
     </article>
   `
     )
@@ -91,10 +91,10 @@ const renderSessions = () => {
   document.querySelector("#sessionList").innerHTML = visibleSessions
     .map(
       (item) => `
-    <article class="session-card ${item.id === activeSessionId ? "active" : ""}" data-session-open="${item.id}">
+    <article class="session-card ${item.id === activeSessionId ? "active" : ""}" data-session-open="${escapeHtml(item.id)}">
       <div class="session-date">
-        <strong>${formatDate(item.date)}</strong>
-        <span>${getTemplate(item.type).sport}</span>
+        <strong>${escapeHtml(formatDate(item.date))}</strong>
+        <span>${escapeHtml(getTemplate(item.type).sport)}</span>
       </div>
       <div>
         <strong>${escapeHtml(item.type)}</strong>
@@ -107,10 +107,10 @@ const renderSessions = () => {
         </div>
       </div>
       <div class="session-actions">
-        <button class="ghost-button" data-session-action="view" data-session-id="${item.id}" type="button">View</button>
-        <button class="ghost-button" data-session-action="edit" data-session-id="${item.id}" type="button">Edit</button>
-        <button class="ghost-button" data-session-action="duplicate" data-session-id="${item.id}" type="button">Duplicate</button>
-        <button class="ghost-button danger-button" data-session-action="delete" data-session-id="${item.id}" type="button">Delete</button>
+        <button class="ghost-button" data-session-action="view" data-session-id="${escapeHtml(item.id)}" type="button">View</button>
+        <button class="ghost-button" data-session-action="edit" data-session-id="${escapeHtml(item.id)}" type="button">Edit</button>
+        <button class="ghost-button" data-session-action="duplicate" data-session-id="${escapeHtml(item.id)}" type="button">Duplicate</button>
+        <button class="ghost-button danger-button" data-session-action="delete" data-session-id="${escapeHtml(item.id)}" type="button">Delete</button>
       </div>
     </article>
   `
@@ -143,7 +143,7 @@ const renderSessionDetail = () => {
     .map((field) => {
       const value = session.values?.[field.id];
       return value
-        ? `<div class="detail-stat"><span>${field.label}</span><strong>${escapeHtml(value)}${field.unit ? ` ${field.unit}` : ""}</strong></div>`
+        ? `<div class="detail-stat"><span>${escapeHtml(field.label)}</span><strong>${escapeHtml(value)}${field.unit ? ` ${escapeHtml(field.unit)}` : ""}</strong></div>`
         : "";
     })
     .filter(Boolean)
@@ -157,8 +157,8 @@ const renderSessionDetail = () => {
           (set) => `
         <div class="compare-row">
           <span>${escapeHtml(set.exercise || "Exercise")}</span>
-          <span>${set.reps || 0} reps @ ${set.weight || 0}</span>
-          <span>RPE ${set.rpe || "-"}</span>
+          <span>${escapeHtml(set.reps || 0)} reps @ ${escapeHtml(set.weight || 0)}</span>
+          <span>RPE ${escapeHtml(set.rpe || "-")}</span>
         </div>
       `
         )
@@ -220,14 +220,14 @@ const renderSessionDetail = () => {
         <h3>${escapeHtml(session.type)}</h3>
       </div>
       <div class="detail-actions">
-        <button class="ghost-button" data-session-action="template" data-session-id="${session.id}" type="button">Save as template</button>
-        <button class="ghost-button" data-session-action="duplicate" data-session-id="${session.id}" type="button">Repeat</button>
+        <button class="ghost-button" data-session-action="template" data-session-id="${escapeHtml(session.id)}" type="button">Save as template</button>
+        <button class="ghost-button" data-session-action="duplicate" data-session-id="${escapeHtml(session.id)}" type="button">Repeat</button>
       </div>
     </div>
     <div class="session-detail-grid">
       <div class="session-detail-main">
         <div class="detail-kpis">
-          <div class="detail-stat"><span>Date</span><strong>${formatDate(session.date)}</strong></div>
+          <div class="detail-stat"><span>Date</span><strong>${escapeHtml(formatDate(session.date))}</strong></div>
           <div class="detail-stat"><span>Duration</span><strong>${getSessionMinutes(session)} min</strong></div>
           <div class="detail-stat"><span>Effort</span><strong>${getSessionEffort(session)}/10</strong></div>
           <div class="detail-stat score-stat"><span>Session score</span><strong>${sessionScore.score}</strong></div>
@@ -244,17 +244,17 @@ const renderSessionDetail = () => {
         ${gpsScorecard}
       </div>
       <aside class="session-detail-side">
-        <p class="eyebrow">${template.sport} Lens</p>
-        <h4>${profile.primaryMetric}: ${Math.round((getSportMinutes(template.sport) / 60) * 10) / 10}h</h4>
-        <p>${profile.focus}</p>
+        <p class="eyebrow">${escapeHtml(template.sport)} Lens</p>
+        <h4>${escapeHtml(profile.primaryMetric)}: ${Math.round((getSportMinutes(template.sport) / 60) * 10) / 10}h</h4>
+        <p>${escapeHtml(profile.focus)}</p>
         <div class="related-list">
           ${
             relatedSessions
               .map(
                 (item) => `
-            <button class="related-session" data-session-action="view" data-session-id="${item.id}" type="button">
+            <button class="related-session" data-session-action="view" data-session-id="${escapeHtml(item.id)}" type="button">
               <strong>${escapeHtml(item.type)}</strong>
-              <span>${formatDate(item.date)} - ${getSessionMinutes(item)} min</span>
+              <span>${escapeHtml(formatDate(item.date))} - ${getSessionMinutes(item)} min</span>
             </button>
           `
               )
@@ -326,13 +326,13 @@ const renderSportDashboards = () => {
         <div class="sport-stat-row">
           <div><span>Logged</span><strong>${sportSessions.length}</strong></div>
           <div><span>Volume</span><strong>${(minutes / 60).toFixed(1)}h</strong></div>
-          <div><span>Watch</span><strong>${recoveryFlag.area} ${recoveryFlag.score}/10</strong></div>
+          <div><span>Watch</span><strong>${escapeHtml(recoveryFlag.area)} ${escapeHtml(recoveryFlag.score)}/10</strong></div>
         </div>
         <div class="sport-next-list">
           ${nextTemplates
             .map(
               (template) => `
-            <button class="ghost-button" data-sport-template="${template.type}" type="button">${template.title}</button>
+            <button class="ghost-button" data-sport-template="${escapeHtml(template.type)}" type="button">${escapeHtml(template.title)}</button>
           `
             )
             .join("")}
@@ -343,9 +343,9 @@ const renderSportDashboards = () => {
             recent
               .map(
                 (session) => `
-            <button class="related-session" data-session-action="view" data-session-id="${session.id}" type="button">
+            <button class="related-session" data-session-action="view" data-session-id="${escapeHtml(session.id)}" type="button">
               <strong>${escapeHtml(session.type)}</strong>
-              <span>${formatDate(session.date)} - ${getSessionMinutes(session)} min</span>
+              <span>${escapeHtml(formatDate(session.date))} - ${getSessionMinutes(session)} min</span>
             </button>
           `
               )
@@ -366,11 +366,11 @@ const renderRecords = () => {
     .map(
       (record) => `
     <article class="record-card ${record.session ? "" : "empty"}">
-      <span>${record.sport}</span>
-      <strong>${record.value === null ? "--" : `${record.value}${record.unit}`}</strong>
-      <h4>${record.title}</h4>
-      <p>${record.session ? `${formatDate(record.session.date)} - ${escapeHtml(record.session.type)}` : "Log a matching session to set this mark."}</p>
-      ${record.session ? `<button class="ghost-button" data-record-session="${record.session.id}" type="button">Open session</button>` : `<button class="ghost-button" data-record-template="${record.type}" type="button">Set record</button>`}
+      <span>${escapeHtml(record.sport)}</span>
+      <strong>${record.value === null ? "--" : `${escapeHtml(record.value)}${escapeHtml(record.unit)}`}</strong>
+      <h4>${escapeHtml(record.title)}</h4>
+      <p>${record.session ? `${escapeHtml(formatDate(record.session.date))} - ${escapeHtml(record.session.type)}` : "Log a matching session to set this mark."}</p>
+      ${record.session ? `<button class="ghost-button" data-record-session="${escapeHtml(record.session.id)}" type="button">Open session</button>` : `<button class="ghost-button" data-record-template="${escapeHtml(record.type)}" type="button">Set record</button>`}
     </article>
   `
     )
@@ -432,7 +432,7 @@ const renderTrendCharts = () => {
             (week) => `
           <div>
             <span style="height: ${Math.max(10, (week.minutes / weekMax) * 100)}%"></span>
-            <small>${week.label}</small>
+            <small>${escapeHtml(week.label)}</small>
           </div>
         `
           )
@@ -447,7 +447,7 @@ const renderTrendCharts = () => {
           sportEntries
             .map(
               ([sport, count]) => `
-          <div><strong>${sport}</strong><span><i style="width: ${Math.min(100, count * 24)}%"></i></span><small>${count}</small></div>
+          <div><strong>${escapeHtml(sport)}</strong><span><i style="width: ${Math.min(100, count * 24)}%"></i></span><small>${count}</small></div>
         `
             )
             .join("") || "<p>No sport data yet.</p>"
@@ -461,7 +461,7 @@ const renderTrendCharts = () => {
         ${recoveryItems
           .map(
             (item) => `
-          <div><strong>${item.area}</strong><span><i style="width: ${item.score * 10}%"></i></span><small>${item.score}/10</small></div>
+          <div><strong>${escapeHtml(item.area)}</strong><span><i style="width: ${Number(item.score) * 10}%"></i></span><small>${escapeHtml(item.score)}/10</small></div>
         `
           )
           .join("")}
@@ -504,8 +504,8 @@ const renderCalendar = () => {
           ${dayItems
             .map(
               (item) => `
-            <button class="calendar-item ${item.status}" data-calendar-${item.status}="${item.id}" type="button">
-              <span>${item.sport}</span>
+            <button class="calendar-item ${escapeHtml(item.status)}" data-calendar-${escapeHtml(item.status)}="${escapeHtml(item.id)}" type="button">
+              <span>${escapeHtml(item.sport)}</span>
               <strong>${escapeHtml(item.title)}</strong>
               <small>${escapeHtml(item.meta)}</small>
             </button>
@@ -653,8 +653,8 @@ const renderGolfGps = () => {
                   (shot) => `
               <article>
                 <strong>${escapeHtml(shot.club)}</strong>
-                <span>${escapeHtml(shot.lie)} - ${escapeHtml(shot.shotType)} - ${escapeHtml(shot.result)} - ${shot.distance} yds</span>
-                <button class="ghost-button danger-button" data-gps-remove-shot="${shot.id}" type="button">Remove</button>
+                <span>${escapeHtml(shot.lie)} - ${escapeHtml(shot.shotType)} - ${escapeHtml(shot.result)} - ${escapeHtml(shot.distance)} yds</span>
+                <button class="ghost-button danger-button" data-gps-remove-shot="${escapeHtml(shot.id)}" type="button">Remove</button>
               </article>
             `
                 )
@@ -705,7 +705,7 @@ const renderGolfGps = () => {
             return `
             <button class="${item.number === activeGpsHole ? "active" : ""}" data-gps-hole="${item.number}" type="button">
               <span>${item.number}</span>
-              <strong>${itemScore.strokes || "-"}</strong>
+              <strong>${escapeHtml(itemScore.strokes || "-")}</strong>
               <small>Par ${item.par}</small>
             </button>
           `;
@@ -728,8 +728,8 @@ const renderGolfGps = () => {
             (item) => `
           <label data-club-row>
             <span data-club-name>${escapeHtml(item.club)}</span>
-            <input data-club-carry type="number" min="0" max="400" value="${item.carry}" aria-label="${escapeHtml(item.club)} carry distance" />
-            <input data-club-total type="number" min="0" max="430" value="${item.total}" aria-label="${escapeHtml(item.club)} total distance" />
+            <input data-club-carry type="number" min="0" max="400" value="${escapeHtml(item.carry)}" aria-label="${escapeHtml(item.club)} carry distance" />
+            <input data-club-total type="number" min="0" max="430" value="${escapeHtml(item.total)}" aria-label="${escapeHtml(item.club)} total distance" />
           </label>
         `
           )
@@ -743,10 +743,10 @@ const renderTemplates = () => {
   const builtInCards = sessionTemplates
     .map(
       (template, index) => `
-    <button class="practice-card ${index === 0 ? "active" : ""}" data-session-preset="${template.type}" type="button">
-      <span>${template.sport}</span>
-      <strong>${template.title}</strong>
-      <small>${template.description}</small>
+    <button class="practice-card ${index === 0 ? "active" : ""}" data-session-preset="${escapeHtml(template.type)}" type="button">
+      <span>${escapeHtml(template.sport)}</span>
+      <strong>${escapeHtml(template.title)}</strong>
+      <small>${escapeHtml(template.description)}</small>
     </button>
   `
     )
@@ -754,7 +754,7 @@ const renderTemplates = () => {
   const customCards = customDrills
     .map(
       (drill) => `
-    <button class="practice-card custom-practice-card" data-custom-preset="${drill.id}" type="button">
+    <button class="practice-card custom-practice-card" data-custom-preset="${escapeHtml(drill.id)}" type="button">
       <span>${escapeHtml(drill.sport)} custom</span>
       <strong>${escapeHtml(drill.title)}</strong>
       <small>${escapeHtml(drill.detail)}</small>
@@ -787,7 +787,7 @@ const renderSessionOptions = () => {
   document.querySelector("#sessionType").innerHTML = sessionTemplates
     .map(
       (template) => `
-    <option>${template.type}</option>
+    <option>${escapeHtml(template.type)}</option>
   `
     )
     .join("");
@@ -798,7 +798,7 @@ const renderHistoryFilters = () => {
   document.querySelector("#historyFilter").innerHTML = sports
     .map(
       (sport) => `
-    <option>${sport}</option>
+    <option>${escapeHtml(sport)}</option>
   `
     )
     .join("");
@@ -807,25 +807,25 @@ const renderHistoryFilters = () => {
 const renderProgressFilters = () => {
   const sports = ["All sports", ...new Set(sessionTemplates.map((template) => template.sport))];
   document.querySelector("#progressSportFilter").innerHTML = sports
-    .map((sport) => `<option>${sport}</option>`)
+    .map((sport) => `<option>${escapeHtml(sport)}</option>`)
     .join("");
 };
 
 const renderPlannerControls = () => {
   document.querySelector("#planDay").innerHTML = plannerDays
-    .map((day) => `<option>${day}</option>`)
+    .map((day) => `<option>${escapeHtml(day)}</option>`)
     .join("");
   const builtInOptions = sessionTemplates
     .map(
       (template) => `
-    <option value="${template.type}">${template.type}</option>
+    <option value="${escapeHtml(template.type)}">${escapeHtml(template.type)}</option>
   `
     )
     .join("");
   const customOptions = customDrills.length
     ? `
     <optgroup label="Custom templates">
-      ${customDrills.map((drill) => `<option value="custom:${drill.id}">${escapeHtml(drill.title)} (${drill.sport})</option>`).join("")}
+      ${customDrills.map((drill) => `<option value="custom:${escapeHtml(drill.id)}">${escapeHtml(drill.title)} (${escapeHtml(drill.sport)})</option>`).join("")}
     </optgroup>
   `
     : "";
@@ -1085,10 +1085,10 @@ const renderDrillLibrary = () => {
       ${drill.custom ? `<small>Created ${formatDate(drill.createdAt)}</small>` : ""}
       <div class="drill-tags">${drill.tags.map((tag) => `<b>${escapeHtml(tag)}</b>`).join("")}</div>
       <div class="drill-actions">
-        <button class="ghost-button" data-drill-template="${drill.type}" data-drill-id="${drill.id || ""}" type="button">Log this</button>
-        ${drill.custom ? `<button class="ghost-button" data-drill-edit="${drill.id}" type="button">Edit</button>` : ""}
-        ${drill.custom ? `<button class="ghost-button" data-drill-duplicate="${drill.id}" type="button">Duplicate</button>` : ""}
-        ${drill.custom ? `<button class="ghost-button danger-button" data-drill-delete="${drill.id}" type="button">Delete</button>` : ""}
+        <button class="ghost-button" data-drill-template="${escapeHtml(drill.type)}" data-drill-id="${escapeHtml(drill.id || "")}" type="button">Log this</button>
+        ${drill.custom ? `<button class="ghost-button" data-drill-edit="${escapeHtml(drill.id)}" type="button">Edit</button>` : ""}
+        ${drill.custom ? `<button class="ghost-button" data-drill-duplicate="${escapeHtml(drill.id)}" type="button">Duplicate</button>` : ""}
+        ${drill.custom ? `<button class="ghost-button danger-button" data-drill-delete="${escapeHtml(drill.id)}" type="button">Delete</button>` : ""}
       </div>
     </article>
   `
@@ -1100,7 +1100,7 @@ const renderCompareOptions = () => {
   const options = sessions
     .map(
       (session) =>
-        `<option value="${session.id}">${escapeHtml(getSessionOptionLabel(session))}</option>`
+        `<option value="${escapeHtml(session.id)}">${escapeHtml(getSessionOptionLabel(session))}</option>`
     )
     .join("");
   document.querySelector("#compareA").innerHTML = options;
@@ -1133,10 +1133,10 @@ const renderCompare = () => {
       .map(
         (session) => `
       <article class="compare-card">
-        <p class="eyebrow">${getTemplate(session.type).sport}</p>
+        <p class="eyebrow">${escapeHtml(getTemplate(session.type).sport)}</p>
         <h3>${escapeHtml(session.type)}</h3>
         <div class="detail-kpis">
-          <div class="detail-stat"><span>Date</span><strong>${formatDate(session.date)}</strong></div>
+          <div class="detail-stat"><span>Date</span><strong>${escapeHtml(formatDate(session.date))}</strong></div>
           <div class="detail-stat"><span>Duration</span><strong>${getSessionMinutes(session)} min</strong></div>
           <div class="detail-stat"><span>Effort</span><strong>${getSessionEffort(session)}/10</strong></div>
           <div class="detail-stat"><span>Outcome</span><strong>${escapeHtml(session.outcome)}</strong></div>
@@ -1171,7 +1171,7 @@ const renderPlanner = () => {
       return `
       <section class="planner-day">
         <div class="planner-day-head">
-          <strong>${day}</strong>
+          <strong>${escapeHtml(day)}</strong>
           <span>${dayPlans.length} planned</span>
         </div>
         <div class="planner-day-list">
@@ -1183,13 +1183,13 @@ const renderPlanner = () => {
                 return `
               <article class="planned-session">
                 <div>
-                  <span>${template.sport}</span>
+                  <span>${escapeHtml(template.sport)}</span>
                   <strong>${escapeHtml(title)}</strong>
-                  <p>${plan.durationMinutes} min - ${plan.priority}</p>
+                  <p>${escapeHtml(plan.durationMinutes)} min - ${escapeHtml(plan.priority)}</p>
                 </div>
                 <div class="session-actions">
-                  <button class="ghost-button" data-plan-action="complete" data-plan-id="${plan.id}" type="button">Complete</button>
-                  <button class="ghost-button danger-button" data-plan-action="delete" data-plan-id="${plan.id}" type="button">Remove</button>
+                  <button class="ghost-button" data-plan-action="complete" data-plan-id="${escapeHtml(plan.id)}" type="button">Complete</button>
+                  <button class="ghost-button danger-button" data-plan-action="delete" data-plan-id="${escapeHtml(plan.id)}" type="button">Remove</button>
                 </div>
               </article>
             `;
@@ -1216,7 +1216,7 @@ const renderPlanner = () => {
   document.querySelector("#plannerWarnings").innerHTML = getPlannerWarnings()
     .map(
       (warning) => `
-    <article class="insight-item">${warning}</article>
+    <article class="insight-item">${escapeHtml(warning)}</article>
   `
     )
     .join("");
@@ -1341,7 +1341,7 @@ const renderAnalytics = () => {
             .map(
               ([sport, count]) => `
           <div>
-            <span>${sport}</span>
+            <span>${escapeHtml(sport)}</span>
             <div class="bar-track"><span style="width: ${Math.min(100, count * 24)}%"></span></div>
             <small>${count}</small>
           </div>
@@ -1357,7 +1357,7 @@ const renderAnalytics = () => {
       <div class="bar-track goal-focus-bar" aria-label="Goal focus ${analytics.goalProgress.progress} percent">
         <span style="width: ${analytics.goalProgress.progress}%"></span>
       </div>
-      <p>${analytics.goal.metric}</p>
+      <p>${escapeHtml(analytics.goal.metric)}</p>
     </article>
     <article class="analytics-card">
       <p class="eyebrow">Recovery Risk</p>
@@ -1365,14 +1365,14 @@ const renderAnalytics = () => {
       <div class="bar-track recovery-risk-bar" aria-label="Recovery risk ${analytics.recoveryAverage.toFixed(1)} out of 10">
         <span style="width: ${analytics.recoveryAverage * 10}%"></span>
       </div>
-      <p>${analytics.stats.highestFlag.area} leads at ${analytics.stats.highestFlag.score}/10</p>
+      <p>${escapeHtml(analytics.stats.highestFlag.area)} leads at ${escapeHtml(analytics.stats.highestFlag.score)}/10</p>
     </article>
   `;
 
   document.querySelector("#trendReadout").innerHTML = trendCopy
     .map(
       (item) => `
-    <article class="insight-item">${item}</article>
+    <article class="insight-item">${escapeHtml(item)}</article>
   `
     )
     .join("");
@@ -1401,16 +1401,16 @@ const renderBodyMap = () => {
       (item) => `
     <article class="recovery-card ${item.score >= 7 ? "high" : ""}">
       <div class="recovery-card-head">
-        <strong>${item.area}</strong>
-        <span>${item.score}/10</span>
+        <strong>${escapeHtml(item.area)}</strong>
+        <span>${escapeHtml(item.score)}/10</span>
       </div>
       <label>
         Soreness
-        <input data-recovery-score="${item.area}" type="range" min="1" max="10" value="${item.score}" />
+        <input data-recovery-score="${escapeHtml(item.area)}" type="range" min="1" max="10" value="${escapeHtml(item.score)}" />
       </label>
       <label>
         Trend
-        <select data-recovery-trend="${item.area}">
+        <select data-recovery-trend="${escapeHtml(item.area)}">
           ${["Better", "Same", "Worse"].map((trend) => `<option ${trend === item.trend ? "selected" : ""}>${trend}</option>`).join("")}
         </select>
       </label>
@@ -1523,9 +1523,9 @@ const renderHomeLog = () => {
     .map((item) => {
       const sport = getTemplate(item.type).sport;
       return `
-    <article class="home-session-card" data-today-open="${item.id}">
+    <article class="home-session-card" data-today-open="${escapeHtml(item.id)}">
       <div class="session-date">
-        <strong>${formatDate(item.date)}</strong>
+        <strong>${escapeHtml(formatDate(item.date))}</strong>
         <span>${escapeHtml(sport)}</span>
       </div>
       <div>
@@ -1561,13 +1561,13 @@ const renderTodayPanel = (
     <article class="today-card">
       <span>Readiness</span>
       <strong>${stats.readiness}</strong>
-      <p>${checkin ? `Checked in: sleep ${checkin.sleep}/10, energy ${checkin.energy}/10.` : "Save a check-in to tune today's recommendation."}</p>
+      <p>${checkin ? `Checked in: sleep ${escapeHtml(checkin.sleep)}/10, energy ${escapeHtml(checkin.energy)}/10.` : "Save a check-in to tune today's recommendation."}</p>
     </article>
     <article class="today-card">
       <span>Planned</span>
-      <strong>${nextPlan ? getPlanSport(nextPlan) : "Open"}</strong>
+      <strong>${nextPlan ? escapeHtml(getPlanSport(nextPlan)) : "Open"}</strong>
       <p>${escapeHtml(planCopy)}</p>
-      ${nextPlan ? `<button class="ghost-button" data-today-complete="${nextPlan.id}" type="button">Complete</button>` : `<button class="ghost-button" data-view-jump="planner" type="button">Build plan</button>`}
+      ${nextPlan ? `<button class="ghost-button" data-today-complete="${escapeHtml(nextPlan.id)}" type="button">Complete</button>` : `<button class="ghost-button" data-view-jump="planner" type="button">Build plan</button>`}
     </article>
     <article class="today-card">
       <span>Recommended</span>
@@ -1577,9 +1577,9 @@ const renderTodayPanel = (
     </article>
     <article class="today-card">
       <span>Last logged</span>
-      <strong>${lastSession ? getTemplate(lastSession.type).sport : "None"}</strong>
+      <strong>${lastSession ? escapeHtml(getTemplate(lastSession.type).sport) : "None"}</strong>
       <p>${escapeHtml(lastCopy)}</p>
-      ${lastSession ? `<button class="ghost-button" data-today-open="${lastSession.id}" type="button">Open</button>` : `<button class="ghost-button" data-view-jump="log" type="button">Log first</button>`}
+      ${lastSession ? `<button class="ghost-button" data-today-open="${escapeHtml(lastSession.id)}" type="button">Open</button>` : `<button class="ghost-button" data-view-jump="log" type="button">Log first</button>`}
     </article>
   `;
 };
@@ -1658,7 +1658,7 @@ const renderInsights = (stats) => {
   document.querySelector("#insightList").innerHTML = insights
     .map(
       (insight) => `
-    <article class="insight-item">${insight}</article>
+    <article class="insight-item">${escapeHtml(insight)}</article>
   `
     )
     .join("");
@@ -1674,9 +1674,9 @@ const renderSportFields = (currentValues = {}) => {
       if (field.type === "select") {
         return `
         <label>
-          ${field.label}
-          <select id="${field.id}">
-            ${field.options.map((option) => `<option ${String(currentValues[field.id] || field.value || field.options[0]) === option ? "selected" : ""}>${option}</option>`).join("")}
+          ${escapeHtml(field.label)}
+          <select id="${escapeHtml(field.id)}">
+            ${field.options.map((option) => `<option ${String(currentValues[field.id] || field.value || field.options[0]) === option ? "selected" : ""}>${escapeHtml(option)}</option>`).join("")}
           </select>
         </label>
       `;
@@ -1684,8 +1684,8 @@ const renderSportFields = (currentValues = {}) => {
 
       return `
       <label>
-        ${field.label}
-        <input id="${field.id}" type="${field.type}" min="1" max="${field.type === "range" ? "10" : "500"}" value="${currentValues[field.id] || field.value}" />
+        ${escapeHtml(field.label)}
+        <input id="${escapeHtml(field.id)}" type="${escapeHtml(field.type)}" min="1" max="${field.type === "range" ? "10" : "500"}" value="${escapeHtml(currentValues[field.id] ?? field.value ?? "")}" />
       </label>
     `;
     })
@@ -1714,11 +1714,11 @@ const renderLiftSets = (sets = []) => {
       return `
     <div class="lift-set-row" data-lift-row>
       <input data-lift-field="exercise" type="text" value="${escapeHtml(set.exercise || "Exercise")}" aria-label="Exercise" />
-      <input data-lift-field="set" type="number" min="1" value="${set.set || index + 1}" aria-label="Set number" />
+      <input data-lift-field="set" type="number" min="1" value="${escapeHtml(set.set || index + 1)}" aria-label="Set number" />
       <span class="lift-prev" title="Previous set">${escapeHtml(prevLabel)}</span>
-      <input data-lift-field="reps" type="number" min="1" value="${set.reps || 5}" aria-label="Reps" />
-      <input data-lift-field="weight" type="number" min="0" value="${set.weight || 0}" aria-label="Weight" />
-      <input data-lift-field="rpe" type="number" min="1" max="10" value="${set.rpe || 7}" aria-label="RPE" />
+      <input data-lift-field="reps" type="number" min="1" value="${escapeHtml(set.reps || 5)}" aria-label="Reps" />
+      <input data-lift-field="weight" type="number" min="0" value="${escapeHtml(set.weight || 0)}" aria-label="Weight" />
+      <input data-lift-field="rpe" type="number" min="1" max="10" value="${escapeHtml(set.rpe || 7)}" aria-label="RPE" />
       <button class="ghost-button danger-button" data-lift-remove type="button" aria-label="Remove set">×</button>
     </div>
   `;

@@ -29,6 +29,35 @@ export function snapshotDataRoots(): string[] {
   return [...new Set(roots)];
 }
 
+const SAFE_LEAGUE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
+
+export function isSafeLeagueId(leagueId: string): boolean {
+  return SAFE_LEAGUE_ID_RE.test(leagueId);
+}
+
+export function assertSafeLeagueId(leagueId: string): string {
+  if (!isSafeLeagueId(leagueId)) {
+    throw new Error(`Invalid leagueId: ${leagueId}`);
+  }
+  return leagueId;
+}
+
+/**
+ * Resolve path segments under `root` and assert the result stays strictly
+ * inside `root` so traversal segments cannot escape the store directory.
+ */
+export function resolveUnderRoot(root: string, ...segments: string[]): string {
+  const resolvedRoot = path.resolve(root);
+  const resolvedTarget = path.resolve(resolvedRoot, ...segments);
+  if (
+    resolvedTarget !== resolvedRoot &&
+    !resolvedTarget.startsWith(`${resolvedRoot}${path.sep}`)
+  ) {
+    throw new Error("Path escapes data root");
+  }
+  return resolvedTarget;
+}
+
 /**
  * All roots to search for league data.
  * Hub root is first so hub-native golf wins over a stale fixture copy.
