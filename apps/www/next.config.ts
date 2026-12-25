@@ -21,6 +21,22 @@ const PORTAL_CSP = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "connect-src 'self' https://strictlyjayers.com https://*.strictlyjayers.com",
+  "frame-src https://www.youtube-nocookie.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const CASINO_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' blob: https://strictlyjayers.com https://*.strictlyjayers.com",
+  "worker-src 'self' blob:",
+  "media-src 'none'",
+  "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'none'",
@@ -43,9 +59,16 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
       {
-        // Keep proxied /casino responses free to supply their own CSP.
         source: "/((?!casino(?:/|$)).*)",
         headers: [{ key: "Content-Security-Policy", value: PORTAL_CSP }],
+      },
+      {
+        source: "/casino",
+        headers: [{ key: "Content-Security-Policy", value: CASINO_CSP }],
+      },
+      {
+        source: "/casino/:path*",
+        headers: [{ key: "Content-Security-Policy", value: CASINO_CSP }],
       },
     ];
   },

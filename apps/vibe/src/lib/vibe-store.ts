@@ -3,6 +3,7 @@
  * Paths are derived only from the signed-in email — never from the request body.
  */
 
+import { randomBytes } from "crypto";
 import { promises as fs } from "fs";
 import path from "path";
 
@@ -25,7 +26,8 @@ function vibePathForEmail(email: string, root = vibeDataRoot()): string {
 
 async function atomicWrite(filePath: string, payload: unknown): Promise<void> {
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  const suffix = randomBytes(6).toString("hex");
+  const tmp = `${filePath}.${process.pid}.${Date.now()}.${suffix}.tmp`;
   await fs.writeFile(tmp, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
   await fs.rename(tmp, filePath);
 }
@@ -87,7 +89,8 @@ async function ensureTokenIndexMigrated(root = vibeDataRoot()): Promise<void> {
   try {
     await fs.access(sentinel);
     return;
-  } catch {
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
     // Not migrated yet; backfill once per store root.
   }
   const existing = tokenMigrations.get(root);
@@ -102,24 +105,31 @@ async function ensureTokenIndexMigrated(root = vibeDataRoot()): Promise<void> {
       if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
     }
     for (const name of names) {
+      let parsed: {
+        email?: string;
+        ingest?: { token_hash?: string | null };
+      };
       try {
         const raw = await fs.readFile(
           path.join(usersDir, name, "vibe.json"),
           "utf8",
         );
-        const parsed = JSON.parse(raw) as {
+        parsed = JSON.parse(raw) as {
           email?: string;
           ingest?: { token_hash?: string | null };
         };
-        if (parsed.email && parsed.ingest?.token_hash) {
-          await writeTokenIndex(parsed.ingest.token_hash, parsed.email, root);
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        if (code === "ENOENT" || code === "ENOTDIR" || err instanceof SyntaxError) {
+          continue;
         }
-      } catch {
-        /* skip corrupt / missing */
+        throw err;
+      }
+      if (parsed.email && parsed.ingest?.token_hash) {
+        await writeTokenIndex(parsed.ingest.token_hash, parsed.email, root);
       }
     }
-    await fs.mkdir(path.dirname(sentinel), { recursive: true });
-    await fs.writeFile(sentinel, `${new Date().toISOString()}\n`, "utf8");
+    await atomicWrite(sentinel, { migrated_at: new Date().toISOString() });
   })().finally(() => {
     tokenMigrations.delete(root);
   });

@@ -152,4 +152,34 @@ describe("vibe ingest auth hardening", () => {
     expect(resolved?.email).toBe("legacy@example.com");
     expect(existsSync(path.join(vibeDir, "tokens", ".migrated"))).toBe(true);
   });
+
+  it("aborts backfill without writing .migrated if indexing a token fails", async () => {
+    const vibeDir = makeTempDir("vibe-fail-");
+    const hubDir = makeTempDir("vibe-hub-");
+    process.env.SJ_VIBE_DIR = vibeDir;
+    process.env.SJ_HUB_DIR = hubDir;
+    process.env.AUTH_DEV_BYPASS = "0";
+    process.env.ALLOWED_EMAILS = "legacy@example.com";
+
+    const token = generateIngestToken();
+    const tokenHash = hashIngestToken(token);
+    const doc = emptyVibeDocument("legacy@example.com", { displayName: "Legacy" });
+    doc.ingest = {
+      token_hash: tokenHash,
+      token_prefix: tokenPrefix(token),
+      created_at: new Date().toISOString(),
+    };
+    const userPath = vibeDocumentPath("legacy@example.com", vibeDir);
+    mkdirSync(path.dirname(userPath), { recursive: true });
+    writeFileSync(userPath, JSON.stringify(doc), "utf8");
+
+    // Force atomicWrite rename failure by placing a directory at the target file path.
+    const collidingDir = path.join(vibeDir, "tokens", `${tokenHash}.json`);
+    mkdirSync(collidingDir, { recursive: true });
+
+    await expect(
+      actorForIngestRequest(bearerRequest("vs_unknown_trigger_backfill")),
+    ).rejects.toThrow();
+    expect(existsSync(path.join(vibeDir, "tokens", ".migrated"))).toBe(false);
+  });
 });
