@@ -3,6 +3,7 @@
  * Paths are derived only from the signed-in email — never from the request body.
  */
 
+import { randomBytes } from "crypto";
 import { promises as fs } from "fs";
 import path from "path";
 
@@ -25,7 +26,8 @@ function vibePathForEmail(email: string, root = vibeDataRoot()): string {
 
 async function atomicWrite(filePath: string, payload: unknown): Promise<void> {
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  const suffix = randomBytes(6).toString("hex");
+  const tmp = `${filePath}.${process.pid}.${Date.now()}.${suffix}.tmp`;
   await fs.writeFile(tmp, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
   await fs.rename(tmp, filePath);
 }
@@ -44,10 +46,137 @@ export async function readVibeDocument(
   }
 }
 
+const TOKEN_HASH_RE = /^[a-f0-9]{64}$/;
+const tokenMigrations = new Map<string, Promise<void>>();
+
+function tokenIndexPath(tokenHash: string, root = vibeDataRoot()): string | null {
+  if (!TOKEN_HASH_RE.test(tokenHash)) return null;
+  return path.join(root, "tokens", `${tokenHash}.json`);
+}
+
+function tokenMigratedSentinel(root = vibeDataRoot()): string {
+  return path.join(root, "tokens", ".migrated");
+}
+
+async function writeTokenIndex(
+  tokenHash: string | null | undefined,
+  email: string,
+  root = vibeDataRoot(),
+): Promise<void> {
+  if (!tokenHash) return;
+  const filePath = tokenIndexPath(tokenHash, root);
+  if (!filePath) return;
+  await atomicWrite(filePath, { email });
+}
+
+async function deleteTokenIndex(
+  tokenHash: string | null | undefined,
+  root = vibeDataRoot(),
+): Promise<void> {
+  if (!tokenHash) return;
+  const filePath = tokenIndexPath(tokenHash, root);
+  if (!filePath) return;
+  try {
+    await fs.unlink(filePath);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return;
+    throw err;
+  }
+}
+
+async function ensureTokenIndexMigrated(root = vibeDataRoot()): Promise<void> {
+  const sentinel = tokenMigratedSentinel(root);
+  try {
+    await fs.access(sentinel);
+    return;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    // Not migrated yet; backfill once per store root.
+  }
+  const existing = tokenMigrations.get(root);
+  if (existing) return existing;
+
+  const task = (async () => {
+    const usersDir = path.join(root, "users");
+    let names: string[] = [];
+    try {
+      names = await fs.readdir(usersDir);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    }
+    for (const name of names) {
+      let parsed: {
+        email?: string;
+        ingest?: { token_hash?: string | null };
+      };
+      try {
+        const raw = await fs.readFile(
+          path.join(usersDir, name, "vibe.json"),
+          "utf8",
+        );
+        parsed = JSON.parse(raw) as {
+          email?: string;
+          ingest?: { token_hash?: string | null };
+        };
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        if (code === "ENOENT" || code === "ENOTDIR" || err instanceof SyntaxError) {
+          continue;
+        }
+        throw err;
+      }
+      if (parsed.email && parsed.ingest?.token_hash) {
+        await writeTokenIndex(parsed.ingest.token_hash, parsed.email, root);
+      }
+    }
+    await atomicWrite(sentinel, { migrated_at: new Date().toISOString() });
+  })().finally(() => {
+    tokenMigrations.delete(root);
+  });
+
+  tokenMigrations.set(root, task);
+  return task;
+}
+
+/**
+ * O(1) lookup of the owner email for an ingest token hash.
+ * Runs a one-time backfill if the `tokens/` index has not been initialized yet,
+ * so legacy pre-index tokens keep working without scanning `users/` on misses.
+ */
+export async function lookupEmailByTokenHash(
+  tokenHash: string,
+  root = vibeDataRoot(),
+): Promise<string | null> {
+  const filePath = tokenIndexPath(tokenHash, root);
+  if (!filePath) return null;
+
+  const readEntry = async (): Promise<string | null> => {
+    try {
+      const raw = await fs.readFile(filePath, "utf8");
+      const parsed = JSON.parse(raw) as { email?: unknown };
+      return typeof parsed.email === "string" && parsed.email.trim()
+        ? parsed.email.trim()
+        : null;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw err;
+    }
+  };
+
+  const hit = await readEntry();
+  if (hit) return hit;
+
+  await ensureTokenIndexMigrated(root);
+  return readEntry();
+}
+
 export async function writeVibeDocument(
   document: VibeDocument,
 ): Promise<VibeDocument> {
   await atomicWrite(vibePathForEmail(document.email), document);
+  if (document.ingest.token_hash) {
+    await writeTokenIndex(document.ingest.token_hash, document.email);
+  }
   return document;
 }
 
@@ -106,6 +235,7 @@ export async function mutateVibeDocument(
         displayName: actor.name,
         imageUrl: actor.image,
       });
+    const priorTokenHash = existing.ingest.token_hash;
     const mutated = await mutator(existing);
     const next = {
       ...mutated,
@@ -113,6 +243,9 @@ export async function mutateVibeDocument(
       updated_at: new Date().toISOString(),
     };
     await writeVibeDocument(next);
+    if (priorTokenHash && priorTokenHash !== next.ingest.token_hash) {
+      await deleteTokenIndex(priorTokenHash);
+    }
     return next;
   });
 }
@@ -194,6 +327,10 @@ export async function upsertAgentRuns(
 }
 
 export async function deleteVibeDocument(email: string): Promise<void> {
+  const existing = await readVibeDocument(email).catch(() => null);
+  if (existing?.ingest.token_hash) {
+    await deleteTokenIndex(existing.ingest.token_hash).catch(() => undefined);
+  }
   const filePath = vibePathForEmail(email);
   try {
     await fs.unlink(filePath);

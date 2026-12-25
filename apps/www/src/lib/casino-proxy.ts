@@ -59,6 +59,9 @@ const PASSTHROUGH_RESPONSE_HEADERS = [
   "vary",
   "content-language",
   "content-disposition",
+  // Upstream sj-casino supplies its own CSP when portal excludes /casino from PORTAL_CSP.
+  "content-security-policy",
+  "content-security-policy-report-only",
   // Lets a chat client back off after a 429.
   "retry-after",
 ];

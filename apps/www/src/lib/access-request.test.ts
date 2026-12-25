@@ -320,4 +320,54 @@ describe("sliding-window rate limit", () => {
     });
     expect(blocked.ok).toBe(false);
   });
+
+  it("does not consume instance quota when a single IP is already throttled", () => {
+    const ip = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 1,
+      maxKeys: 8,
+    });
+    const email = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 10,
+      maxKeys: 8,
+    });
+    const instance = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 2,
+      maxKeys: 1,
+    });
+    expect(
+      takeAccessRequestSlots({
+        ipKey: "ip:flood",
+        emailKey: "email:bot1@sj.com",
+        now: 1,
+        ipStore: ip,
+        emailStore: email,
+        instanceStore: instance,
+      }).ok,
+    ).toBe(true);
+    for (let i = 0; i < 10; i += 1) {
+      expect(
+        takeAccessRequestSlots({
+          ipKey: "ip:flood",
+          emailKey: `email:bot${i + 2}@sj.com`,
+          now: 2 + i,
+          ipStore: ip,
+          emailStore: email,
+          instanceStore: instance,
+        }).ok,
+      ).toBe(false);
+    }
+    expect(
+      takeAccessRequestSlots({
+        ipKey: "ip:legit",
+        emailKey: "email:member@sj.com",
+        now: 20,
+        ipStore: ip,
+        emailStore: email,
+        instanceStore: instance,
+      }).ok,
+    ).toBe(true);
+  });
 });

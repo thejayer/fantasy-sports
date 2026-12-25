@@ -86,6 +86,19 @@ describe("filterResponseHeaders", () => {
     expect(out.has("server")).toBe(false);
     expect(out.has("x-powered-by")).toBe(false);
   });
+
+  it("preserves upstream Content-Security-Policy headers", () => {
+    const upstream = new Headers({
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy": "default-src 'self'",
+      "content-security-policy-report-only": "default-src 'none'",
+    });
+    const out = filterResponseHeaders(upstream, UPSTREAM);
+    expect(out.get("content-security-policy")).toBe("default-src 'self'");
+    expect(out.get("content-security-policy-report-only")).toBe(
+      "default-src 'none'",
+    );
+  });
 });
 
 describe("rewriteLocation", () => {

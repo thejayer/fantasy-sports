@@ -7,10 +7,18 @@ import { promises as fs } from "fs";
 import path from "path";
 
 import { emptyFeed, type LeagueFeed } from "@/lib/feed";
-import { hubDataRoot } from "@/lib/hub-paths";
+import {
+  assertSafeLeagueId,
+  hubDataRoot,
+  resolveUnderRoot,
+} from "@/lib/hub-paths";
 
 export function feedPath(leagueId: string, season: number): string {
-  return path.join(hubDataRoot(), leagueId, String(season), "feed.json");
+  const safeLeague = assertSafeLeagueId(leagueId);
+  if (!Number.isInteger(season)) {
+    throw new Error(`Invalid season: ${season}`);
+  }
+  return resolveUnderRoot(hubDataRoot(), safeLeague, String(season), "feed.json");
 }
 
 async function atomicWrite(filePath: string, payload: unknown): Promise<void> {

@@ -24,10 +24,13 @@ export async function POST() {
       created_at: new Date().toISOString(),
     },
   }));
-  return NextResponse.json({
-    ok: true,
-    token,
-    prefix: document.ingest.token_prefix,
-    created_at: document.ingest.created_at,
-  });
+  return NextResponse.json(
+    {
+      ok: true,
+      token,
+      prefix: document.ingest.token_prefix,
+      created_at: document.ingest.created_at,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

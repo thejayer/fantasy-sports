@@ -144,14 +144,15 @@ export function takeAccessRequestSlots(args: {
   const ipStore = args.ipStore ?? defaultIpStore;
   const emailStore = args.emailStore ?? defaultEmailStore;
   const instanceStore = args.instanceStore ?? defaultInstanceStore;
-  const instance = instanceStore.take(INSTANCE_RATE_KEY, now);
   const ip = ipStore.take(args.ipKey, now);
+  if (!ip.ok) {
+    return { ok: false, retryAfterSec: Math.max(1, ip.retryAfterSec) };
+  }
   const email = emailStore.take(args.emailKey, now);
-  if (instance.ok && ip.ok && email.ok) return { ok: true };
-  const wait = Math.max(
-    instance.ok ? 0 : instance.retryAfterSec,
-    ip.ok ? 0 : ip.retryAfterSec,
-    email.ok ? 0 : email.retryAfterSec,
-  );
-  return { ok: false, retryAfterSec: Math.max(1, wait) };
+  if (!email.ok) {
+    return { ok: false, retryAfterSec: Math.max(1, email.retryAfterSec) };
+  }
+  const instance = instanceStore.take(INSTANCE_RATE_KEY, now);
+  if (instance.ok) return { ok: true };
+  return { ok: false, retryAfterSec: Math.max(1, instance.retryAfterSec) };
 }

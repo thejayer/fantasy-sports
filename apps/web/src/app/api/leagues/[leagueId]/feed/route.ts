@@ -21,6 +21,7 @@ import {
   type LeagueFeed,
 } from "@/lib/feed";
 import { readFeed, writeFeed } from "@/lib/feed-store";
+import { isSafeLeagueId } from "@/lib/hub-paths";
 import {
   buildWeeklyDigest,
   formatDigestMessage,
@@ -74,6 +75,9 @@ async function resolveAuthor(leagueId: string): Promise<{
 export async function GET(request: Request, { params }: Props) {
   await requireSession();
   const { leagueId } = await params;
+  if (!isSafeLeagueId(leagueId)) {
+    return NextResponse.json({ error: "invalid leagueId" }, { status: 400 });
+  }
   const url = new URL(request.url);
   const season = Number(url.searchParams.get("season"));
   if (!Number.isInteger(season)) {
@@ -86,6 +90,9 @@ export async function GET(request: Request, { params }: Props) {
 export async function POST(request: Request, { params }: Props) {
   await requireSession();
   const { leagueId } = await params;
+  if (!isSafeLeagueId(leagueId)) {
+    return NextResponse.json({ error: "invalid leagueId" }, { status: 400 });
+  }
 
   let body: ActionBody;
   try {

@@ -137,6 +137,66 @@ describe("POST /api/access-request", () => {
     expect(sendMail).not.toHaveBeenCalled();
   });
 
+  it("does not exhaust instance quota when bots submit filled honeypots", async () => {
+    const sendMail = mockSend();
+    const ipStore = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 8,
+      maxKeys: 16,
+    });
+    const emailStore = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 3,
+      maxKeys: 16,
+    });
+    const instanceStore = createSlidingWindowLimiter({
+      windowMs: 60_000,
+      maxHits: 1,
+      maxKeys: 1,
+    });
+    for (let i = 0; i < 3; i += 1) {
+      const botRes = await handleAccessRequest(
+        new Request(`${SITE}/api/access-request`, {
+          method: "POST",
+          headers: {
+            origin: SITE,
+            "content-type": "application/json",
+            "x-forwarded-for": `198.51.100.${i + 1}`,
+          },
+          body: JSON.stringify({ ...FIELDS, website: "https://spam.example" }),
+        }),
+        {
+          env: VALID_ENV,
+          sendMail: sendMail as SendAccessRequestMail,
+          ipStore,
+          emailStore,
+          instanceStore,
+        },
+      );
+      expect(botRes.status).toBe(202);
+    }
+    const legitRes = await handleAccessRequest(
+      new Request(`${SITE}/api/access-request`, {
+        method: "POST",
+        headers: {
+          origin: SITE,
+          "content-type": "application/json",
+          "x-forwarded-for": "198.51.100.99",
+        },
+        body: JSON.stringify(FIELDS),
+      }),
+      {
+        env: VALID_ENV,
+        sendMail: sendMail as SendAccessRequestMail,
+        ipStore,
+        emailStore,
+        instanceStore,
+      },
+    );
+    expect(legitRes.status).toBe(202);
+    expect(sendMail).toHaveBeenCalledOnce();
+  });
+
   it("rate-limits with Retry-After", async () => {
     const sendMail = mockSend();
     const ipStore = createSlidingWindowLimiter({

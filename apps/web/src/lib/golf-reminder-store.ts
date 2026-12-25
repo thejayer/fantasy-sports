@@ -6,7 +6,11 @@
 import { promises as fs } from "fs";
 import path from "path";
 
-import { hubDataRoot } from "@/lib/hub-paths";
+import {
+  assertSafeLeagueId,
+  hubDataRoot,
+  resolveUnderRoot,
+} from "@/lib/hub-paths";
 
 export type LineupRemindersFile = {
   schema_version: 1;
@@ -17,9 +21,13 @@ export type LineupRemindersFile = {
 };
 
 function remindersPath(leagueId: string, season: number): string {
-  return path.join(
+  const safeLeague = assertSafeLeagueId(leagueId);
+  if (!Number.isInteger(season)) {
+    throw new Error(`Invalid season: ${season}`);
+  }
+  return resolveUnderRoot(
     hubDataRoot(),
-    leagueId,
+    safeLeague,
     String(season),
     "lineup_reminders.json",
   );
