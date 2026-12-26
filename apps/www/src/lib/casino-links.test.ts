@@ -73,6 +73,22 @@ describe("getLinksView", () => {
 });
 
 describe("claimTeam", () => {
+  it("returns 401 without reading hub leagues when signed out", async () => {
+    let hubCalls = 0;
+    const { deps, calls } = setup(() => view(), {
+      leagues: async () => {
+        hubCalls += 1;
+        return [LEAGUE];
+      },
+      season: async () => SEASON,
+    });
+    const res = await claimTeam({ ...deps, getMember: async () => null }, { league: "football-main", team: "1" });
+    expect(res.status).toBe(401);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(hubCalls).toBe(0);
+    expect(calls).toHaveLength(0);
+  });
+
   it("rejects a team the hub doesn't have, without calling the casino", async () => {
     const { deps, calls } = setup(() => view());
     for (const body of [null, {}, { league: "nope", team: "1" }, { league: "football-main", team: "99" }]) {

@@ -25,6 +25,9 @@ import { getSiteConfig } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
+const NO_STORE = { "cache-control": "no-store" } as const;
+const MAX_PROFILE_BODY_BYTES = 16 * 1024;
+
 type Body = {
   display_name?: string;
   bio?: string;
@@ -32,6 +35,58 @@ type Body = {
 };
 
 class ProfileAccessDeniedError extends Error {}
+
+function jsonNoStore(payload: unknown, status = 200) {
+  return NextResponse.json(payload, { status, headers: NO_STORE });
+}
+
+async function readTextCapped(
+  request: Request,
+  maxBytes: number,
+): Promise<{ ok: true; text: string } | { ok: false; status: 400 | 413 }> {
+  const declared = request.headers.get("content-length");
+  if (declared !== null) {
+    const parsed = Number(declared);
+    if (Number.isFinite(parsed) && parsed > maxBytes) {
+      return { ok: false, status: 413 };
+    }
+  }
+  if (!request.body) return { ok: true, text: "" };
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return { ok: false, status: 413 };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, status: 400 };
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return {
+      ok: true,
+      text: new TextDecoder("utf-8", { fatal: true }).decode(merged),
+    };
+  } catch {
+    return { ok: false, status: 400 };
+  }
+}
 
 function parseProfileBody(raw: unknown): Body | null {
   if (raw == null || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -45,10 +100,9 @@ function parseProfileBody(raw: unknown): Body | null {
   return body;
 }
 
-async function proxyToHub(request: Request): Promise<Response> {
+async function proxyToHub(request: Request, body: string): Promise<Response> {
   const { fantasyHubUrl, siteUrl } = getSiteConfig();
   const cookie = request.headers.get("cookie") ?? "";
-  const body = await request.text();
   // Browser Origin already passed www's same-origin check. Forward it so
   // hub can allow communitySiteUrl (Vercel → Cloud Run is a new fetch, so
   // it would otherwise have neither Origin nor Sec-Fetch-Site). Fall back
@@ -69,6 +123,7 @@ async function proxyToHub(request: Request): Promise<Response> {
     status: res.status,
     headers: {
       "content-type": res.headers.get("content-type") ?? "application/json",
+      ...NO_STORE,
     },
   });
 }
@@ -76,39 +131,44 @@ async function proxyToHub(request: Request): Promise<Response> {
 export async function PATCH(request: Request) {
   const { siteUrl } = getSiteConfig();
   if (!isSameOriginRequest(request, siteUrl)) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    return jsonNoStore({ error: "forbidden" }, 403);
   }
   if (!contentTypeIsJson(request.headers.get("content-type"))) {
-    return NextResponse.json(
-      { error: "unsupported media type" },
-      { status: 415 },
+    return jsonNoStore({ error: "unsupported media type" }, 415);
+  }
+
+  const read = await readTextCapped(request, MAX_PROFILE_BODY_BYTES);
+  if (!read.ok) {
+    return jsonNoStore(
+      { error: read.status === 413 ? "payload too large" : "invalid JSON" },
+      read.status,
     );
   }
 
   if (dataSourceMode() === "gcs") {
-    return proxyToHub(request);
+    return proxyToHub(request, read.text);
   }
 
   const actor = await getBetsActor();
   if (!actor?.email) {
     if (devBypassEnabled()) {
-      return NextResponse.json(
+      return jsonNoStore(
         { error: "set SJ_DEV_VIEWER_EMAIL to edit a profile under bypass" },
-        { status: 400 },
+        400,
       );
     }
-    return NextResponse.json({ error: "sign in required" }, { status: 403 });
+    return jsonNoStore({ error: "sign in required" }, 403);
   }
 
   let raw: unknown;
   try {
-    raw = await request.json();
+    raw = JSON.parse(read.text);
   } catch {
-    return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
+    return jsonNoStore({ error: "invalid JSON" }, 400);
   }
   const body = parseProfileBody(raw);
   if (!body) {
-    return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
+    return jsonNoStore({ error: "invalid JSON" }, 400);
   }
 
   if (
@@ -116,9 +176,9 @@ export async function PATCH(request: Request) {
     body.bio === undefined &&
     body.avatar_url === undefined
   ) {
-    return NextResponse.json(
+    return jsonNoStore(
       { error: "display_name, bio, or avatar_url is required" },
-      { status: 400 },
+      400,
     );
   }
 
@@ -151,7 +211,7 @@ export async function PATCH(request: Request) {
       return next;
     });
     const member = written.members.find((m) => m.email === email);
-    return NextResponse.json({
+    return jsonNoStore({
       display_name: member?.display_name ?? null,
       name: member?.display_name ?? actor.name,
       bio: member?.bio ?? null,
@@ -159,11 +219,11 @@ export async function PATCH(request: Request) {
     });
   } catch (err) {
     if (err instanceof ProfileAccessDeniedError) {
-      return NextResponse.json({ error: err.message }, { status: 403 });
+      return jsonNoStore({ error: err.message }, 403);
     }
-    return NextResponse.json(
+    return jsonNoStore(
       { error: err instanceof Error ? err.message : "failed to save profile" },
-      { status: 400 },
+      400,
     );
   }
 }

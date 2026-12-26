@@ -120,10 +120,12 @@ export async function RecapPanel({
   const members = await readHubMembers().catch(() => null);
   const canWrite =
     devBypassEnabled() ||
-    canAccessAdmin(viewer.email, members, {
-      envAllowlist: parseAllowedEmailsEnv(process.env.ALLOWED_EMAILS),
-      adminEmailsEnv: parseAllowedEmailsEnv(process.env.ADMIN_EMAILS),
-    });
+    (members
+      ? canAccessAdmin(viewer.email, members, {
+          envAllowlist: parseAllowedEmailsEnv(process.env.ALLOWED_EMAILS),
+          adminEmailsEnv: parseAllowedEmailsEnv(process.env.ADMIN_EMAILS),
+        })
+      : false);
 
   const periodLabel = league.period_label || (sport === "baseball" ? "period" : "week");
 

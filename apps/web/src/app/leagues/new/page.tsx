@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { CreateGolfLeagueForm } from "@/components/CreateGolfLeagueForm";
+import { requireAdmin } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export default function NewLeaguePage() {
+export default async function NewLeaguePage() {
+  await requireAdmin();
   return (
     <main className="section">
       <p className="league-meta">

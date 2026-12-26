@@ -5,6 +5,7 @@ import { ViewerBadge } from "@/components/ViewerBadge";
 import { getLatestLeagues, getLeagueSnapshot } from "@/lib/data";
 import { recordLabel, sportFormatLabel, winPctLabel } from "@/lib/league";
 import { syncedLabel } from "@/lib/member-home";
+import { devBypassEnabled } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 
 // See app/page.tsx: prerendering would freeze this list at the build-time
@@ -41,9 +42,11 @@ export default async function LeaguesPage() {
             plus hub-native golf. Open one for standings, history, and rosters.
           </p>
         </div>
-        <Link className="button" href="/leagues/new">
-          Create golf league
-        </Link>
+        {viewer.isAdmin || devBypassEnabled() ? (
+          <Link className="button" href="/leagues/new">
+            Create golf league
+          </Link>
+        ) : null}
       </div>
       <div className="league-list">
         {rows.map(({ league, team, synced }) => {

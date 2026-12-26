@@ -104,7 +104,7 @@ export function adminEmails(file: HubMembersFile): string[] {
 /**
  * Who may open /admin.
  * - Explicit admin role in hub_members.json
- * - Bootstrap: no admins yet → any env allowlist / ADMIN_EMAILS address
+ * - Bootstrap: while zero admins exist, ADMIN_EMAILS if configured, otherwise ALLOWED_EMAILS
  * - AUTH_DEV_BYPASS handled by caller
  */
 export function canAccessAdmin(
@@ -112,18 +112,17 @@ export function canAccessAdmin(
   file: HubMembersFile | null,
   opts?: { envAllowlist?: string[]; adminEmailsEnv?: string[] },
 ): boolean {
-  if (!email) return false;
+  if (!email || !file) return false;
   const key = normalizeEmail(email);
-  const members = file?.members ?? [];
-  const admins = members.filter((m) => m.role === "admin");
+  const admins = file.members.filter((m) => m.role === "admin");
   if (admins.some((m) => m.email === key)) return true;
   if (admins.length > 0) return false;
 
-  const bootstrap = new Set([
-    ...(opts?.adminEmailsEnv ?? []),
-    ...(opts?.envAllowlist ?? []),
-  ]);
-  return bootstrap.has(key);
+  const adminEnv = (opts?.adminEmailsEnv ?? []).map(normalizeEmail);
+  if (adminEnv.length > 0) return adminEnv.includes(key);
+
+  const envAllow = (opts?.envAllowlist ?? []).map(normalizeEmail);
+  return envAllow.includes(key);
 }
 
 /** Normalize / validate a public username. Empty string clears the handle. */
@@ -331,6 +330,14 @@ export function upsertMember(
   }
   const iso = now.toISOString();
   const existing = findMember(file, email);
+  if (
+    existing?.role === "admin" &&
+    input.role !== undefined &&
+    input.role !== "admin" &&
+    file.members.filter((m) => m.role === "admin").length <= 1
+  ) {
+    throw new Error("cannot demote the last admin");
+  }
 
   let display_name: string | undefined = existing?.display_name;
   if (input.display_name !== undefined) {
@@ -460,6 +467,13 @@ export function removeMember(
   now = new Date(),
 ): HubMembersFile {
   const key = normalizeEmail(email);
+  const existing = findMember(file, key);
+  if (
+    existing?.role === "admin" &&
+    file.members.filter((m) => m.role === "admin").length <= 1
+  ) {
+    throw new Error("cannot remove the last admin");
+  }
   return {
     schema_version: 1,
     updated_at: now.toISOString(),

@@ -1708,3 +1708,130 @@ textarea,
     animation: none !important;
   }
 }
+
+/* ---- Shared error / not-found / loading boundary layouts ---- */
+.state-panel {
+  width: min(460px, calc(100% - 2rem));
+  display: grid;
+  gap: 1rem;
+  margin: 3rem auto;
+  padding: 2rem;
+}
+
+.state-panel h1 {
+  margin: 0;
+  font-family: var(--sj-font-display, var(--sj-font));
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  text-transform: uppercase;
+  line-height: 0.95;
+}
+
+.state-brand {
+  justify-self: start;
+}
+
+.state-panel .brand-mark {
+  text-decoration: none;
+}
+
+.state-panel .pill {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  background: var(--color-accent-100);
+  color: var(--color-accent-800);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.state-panel .muted {
+  margin: 0;
+  color: var(--sj-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.state-panel .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.7rem 1.1rem;
+  font-family: var(--sj-font-display, var(--sj-font));
+  font-weight: var(--sj-font-weight-heading);
+  font-size: 0.875rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.state-panel .cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.state-loading {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 2.5rem 0 4rem;
+}
+
+.skeleton {
+  border-radius: 0.75rem;
+  background-size: 200% 100%;
+  animation: skeleton-shine 1.2s ease-in-out infinite;
+}
+
+.skeleton-kicker {
+  width: 8rem;
+  height: 1.1rem;
+}
+
+.skeleton-title {
+  width: min(18rem, 70%);
+  height: 2.2rem;
+  margin-top: 0.75rem;
+}
+
+.skeleton-lede {
+  width: min(28rem, 90%);
+  height: 1rem;
+  margin-top: 0.75rem;
+}
+
+.skeleton-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.25rem 0;
+}
+
+.skeleton-chip {
+  width: 4.5rem;
+  height: 2rem;
+  border-radius: 999px;
+}
+
+.skeleton-panel {
+  width: 100%;
+  height: 12rem;
+  border-radius: var(--sj-radius-surface);
+}
+
+.skeleton-panel.short {
+  height: 7rem;
+  margin-top: 0.85rem;
+}
+
+@keyframes skeleton-shine {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}

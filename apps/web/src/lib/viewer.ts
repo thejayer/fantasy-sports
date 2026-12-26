@@ -142,7 +142,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     imageUrl: httpsImage(memberAvatarUrl(member)) ?? httpsImage(session?.user?.image),
     avatarOverride: httpsImage(member?.avatar_url),
     handle,
-    isAdmin: canAccessAdmin(email, file, adminOpts),
+    isAdmin: file ? canAccessAdmin(email, file, adminOpts) : false,
     franchises: memberFranchises(file, email),
     source: "session",
   };

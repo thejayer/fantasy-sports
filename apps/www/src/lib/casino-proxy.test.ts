@@ -55,7 +55,7 @@ describe("filterRequestHeaders", () => {
 });
 
 describe("filterResponseHeaders", () => {
-  it("passes through the safe set, every set-cookie, and a relative location", () => {
+  it("passes through the safe set, strips set-cookie, and rewrites same-origin location", () => {
     const upstream = new Headers({
       "content-type": "image/png",
       "cache-control": "public, max-age=60",
@@ -77,10 +77,7 @@ describe("filterResponseHeaders", () => {
     expect(out.get("etag")).toBe('"abc"');
     expect(out.get("last-modified")).toBe("Wed, 21 Oct 2026 07:28:00 GMT");
     expect(out.get("location")).toBe("/casino/lobby?x=1");
-    expect(out.getSetCookie()).toEqual([
-      "a=1; Path=/casino",
-      "b=2; Path=/casino; HttpOnly",
-    ]);
+    expect(out.getSetCookie()).toEqual([]);
     expect(out.has("content-encoding")).toBe(false);
     expect(out.has("content-length")).toBe(false);
     expect(out.has("server")).toBe(false);
@@ -183,17 +180,63 @@ describe("proxyCasino", () => {
     expect(String((fetchImpl.mock.calls[0] as unknown as [URL])[0])).toBe(`${UPSTREAM}/casino`);
   });
 
-  it("streams request bodies with duplex half", async () => {
+  it("forwards bounded request bodies as Uint8Array", async () => {
     const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
     const res = await proxyCasino(
-      portal("/casino/api/spin", { method: "POST", body: "bet=5", headers: { "content-type": "text/plain" } }),
+      portal("/casino/api/spin", { method: "POST", body: "bet=5", headers: { "content-type": "application/json" } }),
       makeDeps({ fetchImpl: fetchImpl as unknown as typeof fetch }),
     );
     expect(res.status).toBe(204);
     const init = (fetchImpl.mock.calls[0] as unknown as [URL, RequestInit & { duplex?: string }])[1];
     expect(init.method).toBe("POST");
-    expect(init.duplex).toBe("half");
-    expect(init.body).toBeInstanceOf(ReadableStream);
+    expect(init.duplex).toBeUndefined();
+    expect(init.body).toBeInstanceOf(Uint8Array);
+    expect(new TextDecoder().decode(init.body as Uint8Array)).toBe("bet=5");
+  });
+
+  it("rejects oversize Content-Length with 413 no-store without calling upstream", async () => {
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
+    const res = await proxyCasino(
+      portal("/casino/api/spin", {
+        method: "POST",
+        headers: { "content-length": "999999", "content-type": "application/json" },
+        body: "{}",
+      }),
+      makeDeps({ fetchImpl, maxBodyBytes: 16 }),
+    );
+    expect(res.status).toBe(413);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversize streamed bodies with 413 no-store without calling upstream", async () => {
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("1234567890"));
+        controller.enqueue(new TextEncoder().encode("1234567890"));
+        controller.close();
+      },
+    });
+    const req = new Request("https://strictlyjayers.com/casino/api/spin", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: stream,
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+    const res = await proxyCasino(req, makeDeps({ fetchImpl, maxBodyBytes: 16 }));
+    expect(res.status).toBe(413);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 for path traversal escaping /casino without calling upstream", async () => {
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
+    for (const path of ["/casino/../internal", "/casino/%2e%2e/internal"]) {
+      const res = await proxyCasino(portal(path), makeDeps({ fetchImpl }));
+      expect(res.status).toBe(404);
+    }
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("sends no body for GET and HEAD", async () => {
@@ -442,7 +485,7 @@ describe("proxyCasino", () => {
 
     it("forwards POST JSON bodies to the chat endpoint", async () => {
       const fetchImpl = vi.fn(async (_url: URL, init: RequestInit) => {
-        const body = await new Response(init.body as ReadableStream).text();
+        const body = await new Response(init.body as BodyInit).text();
         return new Response(body, { status: 200, headers: { "content-type": "application/json" } });
       });
       const res = await proxyCasino(

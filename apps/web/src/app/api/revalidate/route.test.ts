@@ -22,6 +22,7 @@ describe("POST /api/revalidate", () => {
       new Request("http://localhost/api/revalidate", { method: "POST" }),
     );
     expect(res.status).toBe(503);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     expect(revalidateTag).not.toHaveBeenCalled();
   });
 
@@ -34,6 +35,7 @@ describe("POST /api/revalidate", () => {
       }),
     );
     expect(res.status).toBe(401);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     expect(revalidateTag).not.toHaveBeenCalled();
   });
 
@@ -46,6 +48,7 @@ describe("POST /api/revalidate", () => {
       }),
     );
     expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     const body = await res.json();
     expect(body).toMatchObject({ ok: true, revalidated: true, tag: "sj-snapshots" });
     expect(revalidateTag).toHaveBeenCalledWith("sj-snapshots", "max");
