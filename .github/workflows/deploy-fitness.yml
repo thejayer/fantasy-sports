@@ -218,12 +218,13 @@ jobs:
           fi
           echo "Using SITE_URL=$SITE_URL (Cloud Run URL: $RUN_URL)"
 
-          # Same Google + allowlist secrets as sj-hub. Default Compute SA already
-          # has secretAccessor from ./scripts/grant-hub-secret-access.sh.
+          # Same Google + allowlist secrets as sj-hub, scoped to the dedicated
+          # sj-fitness-runtime service account.
           ARGS=(
             --project "$PROJECT_ID"
             --region "$REGION"
             --image "$IMAGE"
+            --service-account "sj-fitness-runtime@${PROJECT_ID}.iam.gserviceaccount.com"
             --platform managed
             --allow-unauthenticated
             --memory 512Mi --cpu 1 --port 8080

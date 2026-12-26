@@ -342,4 +342,31 @@ describe("authoritative conditional golf writes", () => {
     const shadowed = await createLeague(request({ ...validBody, league_id: "football-main" }));
     expect(shadowed.status).toBe(409);
   });
+
+  it("allows only one winner when concurrent createOnly writes race", async () => {
+    vi.stubEnv("K_SERVICE", ""); vi.stubEnv("SJ_HUB_GCS_BUCKET", "");
+    const sixTeam = buildGolfSnapshot({
+      league_id: "golf-race-create", name: "Six Team", season: 2026, format: "h2h", team_count: 6, bench: 2,
+      missed_cut: "off", draft_style: "snake", keepers: false, multipliers: { regular: 1, signature: 1.5, major: 2 },
+    });
+    const eightTeam = buildGolfSnapshot({
+      league_id: "golf-race-create", name: "Eight Team", season: 2026, format: "h2h", team_count: 8, bench: 2,
+      missed_cut: "off", draft_style: "snake", keepers: false, multipliers: { regular: 1, signature: 1.5, major: 2 },
+    });
+    const results = await Promise.allSettled([
+      writeGolfLeagueSnapshot(sixTeam, { createOnly: true }),
+      writeGolfLeagueSnapshot(eightTeam, { createOnly: true }),
+    ]);
+    const fulfilled = results.filter((r) => r.status === "fulfilled");
+    const rejected = results.filter((r) => r.status === "rejected");
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0] as PromiseRejectedResult).reason).toBeInstanceOf(GolfLeagueExistsError);
+
+    const winnerCount = results[0].status === "fulfilled" ? 6 : 8;
+    const lineups = JSON.parse(await fs.readFile(path.join(root, "golf-race-create/2026/lineups.json"), "utf8"));
+    const standings = JSON.parse(await fs.readFile(path.join(root, "golf-race-create/2026/standings.json"), "utf8"));
+    expect(Object.keys(lineups.teams)).toHaveLength(winnerCount);
+    expect(standings.teams).toHaveLength(winnerCount);
+  });
 });

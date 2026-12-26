@@ -66,7 +66,7 @@ describe("hub-members", () => {
     expect(canAccessAdmin("you@example.com", withAdmin)).toBe(true);
   });
 
-  it("fails closed on null file, restricts bootstrap to ADMIN_EMAILS or empty files, and protects the last admin", () => {
+  it("fails closed on null file, allows ALLOWED_EMAILS bootstrap until an admin exists when ADMIN_EMAILS is unset, and protects the last admin", () => {
     expect(
       canAccessAdmin("you@example.com", null, {
         envAllowlist: ["you@example.com"],
@@ -88,6 +88,22 @@ describe("hub-members", () => {
       }),
     ).toBe(true);
 
+    const memberWithAvatar = setMemberImageUrl(
+      empty,
+      "founder@example.com",
+      "https://example.com/a.png",
+    );
+    expect(
+      canAccessAdmin("founder@example.com", memberWithAvatar, {
+        envAllowlist: ["founder@example.com"],
+      }),
+    ).toBe(true);
+    expect(
+      canAccessAdmin("outsider@example.com", memberWithAvatar, {
+        envAllowlist: ["founder@example.com"],
+      }),
+    ).toBe(false);
+
     const memberOnly = upsertMember(empty, {
       email: "member@example.com",
       role: "member",
@@ -95,8 +111,15 @@ describe("hub-members", () => {
     expect(
       canAccessAdmin("member@example.com", memberOnly, {
         envAllowlist: ["member@example.com"],
+        adminEmailsEnv: ["admin@example.com"],
       }),
     ).toBe(false);
+    expect(
+      canAccessAdmin("admin@example.com", memberOnly, {
+        envAllowlist: ["member@example.com"],
+        adminEmailsEnv: ["admin@example.com"],
+      }),
+    ).toBe(true);
     // Removing a plain member when no admins exist must stay allowed.
     expect(removeMember(memberOnly, "member@example.com").members).toHaveLength(0);
 

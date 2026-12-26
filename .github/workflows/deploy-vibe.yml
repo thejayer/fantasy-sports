@@ -201,7 +201,7 @@ jobs:
 
       - name: Ensure vibe-only secrets exist
         run: |
-          RUNTIME_SA="${GCP_PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+          RUNTIME_SA="sj-vibe-runtime@${PROJECT_ID}.iam.gserviceaccount.com"
           ensure_secret() {
             name="$1"
             if gcloud secrets describe "$name" --project "$PROJECT_ID" >/dev/null 2>&1; then
@@ -278,6 +278,7 @@ jobs:
             --project "$PROJECT_ID"
             --region "$REGION"
             --image "$IMAGE"
+            --service-account "sj-vibe-runtime@${PROJECT_ID}.iam.gserviceaccount.com"
             --platform managed
             --allow-unauthenticated
             --memory 512Mi --cpu 1 --port 8080

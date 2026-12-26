@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <main className="section" aria-busy="true" aria-label="Loading Fitness">
+    <main className="section state-loading" aria-busy="true" aria-label="Loading Fitness">
       <div className="skeleton skeleton-kicker" />
       <div className="skeleton skeleton-title" />
       <div className="skeleton skeleton-lede" />

@@ -104,7 +104,7 @@ export function adminEmails(file: HubMembersFile): string[] {
 /**
  * Who may open /admin.
  * - Explicit admin role in hub_members.json
- * - Bootstrap: no admins yet → any env allowlist / ADMIN_EMAILS address
+ * - Bootstrap: while zero admins exist, ADMIN_EMAILS if configured, otherwise ALLOWED_EMAILS
  * - AUTH_DEV_BYPASS handled by caller
  */
 export function canAccessAdmin(
@@ -120,7 +120,6 @@ export function canAccessAdmin(
 
   const adminEnv = (opts?.adminEmailsEnv ?? []).map(normalizeEmail);
   if (adminEnv.length > 0) return adminEnv.includes(key);
-  if (file.members.length > 0) return false;
 
   const envAllow = (opts?.envAllowlist ?? []).map(normalizeEmail);
   return envAllow.includes(key);

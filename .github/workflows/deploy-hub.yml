@@ -264,6 +264,7 @@ jobs:
             --project "$PROJECT_ID"
             --region "$REGION"
             --image "$IMAGE"
+            --service-account "sj-hub-runtime@${PROJECT_ID}.iam.gserviceaccount.com"
             --platform managed
             --allow-unauthenticated
             --memory 1Gi --cpu 1 --port 8080

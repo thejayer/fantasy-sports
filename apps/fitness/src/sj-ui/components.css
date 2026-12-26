@@ -1711,7 +1711,7 @@ textarea,
 
 /* ---- Shared error / not-found / loading boundary layouts ---- */
 .state-panel {
-  width: min(460px, 100%);
+  width: min(460px, calc(100% - 2rem));
   display: grid;
   gap: 1rem;
   margin: 3rem auto;
@@ -1730,11 +1730,54 @@ textarea,
   justify-self: start;
 }
 
-.cta-row {
+.state-panel .brand-mark {
+  text-decoration: none;
+}
+
+.state-panel .pill {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  background: var(--color-accent-100);
+  color: var(--color-accent-800);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.state-panel .muted {
+  margin: 0;
+  color: var(--sj-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.state-panel .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.7rem 1.1rem;
+  font-family: var(--sj-font-display, var(--sj-font));
+  font-weight: var(--sj-font-weight-heading);
+  font-size: 0.875rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.state-panel .cta-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.65rem;
   align-items: center;
+}
+
+.state-loading {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 2.5rem 0 4rem;
 }
 
 .skeleton {

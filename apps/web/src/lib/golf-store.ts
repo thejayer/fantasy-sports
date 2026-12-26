@@ -85,8 +85,6 @@ export async function writeGolfLeagueSnapshot(
       );
     }
   }
-  await fs.mkdir(seasonDir, { recursive: true });
-
   const standingsTeams = snapshot.teams.map((team) => ({
     team_id: team.team_id,
     name: team.name,
@@ -140,9 +138,14 @@ export async function writeGolfLeagueSnapshot(
     "scoreboard.json": scoreboard,
   } as const;
 
-  // Decide preservation before publishing any replacement roster/standings.
+  // Decide preservation and create-only uniqueness before publishing any replacement roster/standings.
   // Ordinary explicit league recreation still replaces all its concerns.
   await mutateGolfDocument<GolfLineupsFile, void>(`${snapshot.league_id}/${snapshot.season}/lineups.json`, current => {
+    if (options.createOnly && current !== null) {
+      throw new GolfLeagueExistsError(
+        `golf league "${snapshot.league_id}" (${snapshot.season}) already exists`,
+      );
+    }
     if (options.preserveLineups && current && Object.keys(current.teams).length) {
       const rosters = new Map(snapshot.teams.filter(t => t.roster.length).map(t =>
         [String(t.team_id), new Set(t.roster.map(p => Number(p.id)))]));
@@ -157,6 +160,7 @@ export async function writeGolfLeagueSnapshot(
     return { value: lineups, result: undefined };
   });
 
+  await fs.mkdir(seasonDir, { recursive: true });
   for (const [name, payload] of Object.entries(files)) {
     if (name === "lineups.json") continue;
     await fs.writeFile(
