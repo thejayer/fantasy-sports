@@ -7,7 +7,7 @@ import { createAuctionRoom, nominatePlayer, startAuctionRoom } from "./golf-auct
 import { mutateGolfDocument } from "./golf-document-store";
 import { readAuctionRoom, updateAuctionRoom } from "./golf-auction-store";
 import { saveGolfTeamLineup } from "./golf-lineup-store";
-import { writeGolfLeagueSnapshot } from "./golf-store";
+import { GolfLeagueExistsError, writeGolfLeagueSnapshot } from "./golf-store";
 import type { LeagueSnapshot } from "./data";
 import { GolfWritesPausedError } from "./golf-rollout-gate";
 
@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({ league: vi.fn(), acl: vi.fn() }));
 vi.mock("@/lib/data", () => ({ getLeagueSnapshot: mocks.league }));
 vi.mock("@/lib/session", () => ({ requireSession: async () => ({ user: {} }) }));
 vi.mock("@/lib/franchise-acl", () => ({
+  enforceAdmin: mocks.acl,
   enforceAuctionControl: mocks.acl, enforceAuctionFinalize: mocks.acl, enforceTeamAction: mocks.acl,
 }));
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
@@ -312,5 +313,33 @@ describe("authoritative conditional golf writes", () => {
       { preserveLineups: true })).rejects.toThrow("different roster");
     const persisted = JSON.parse(await fs.readFile(path.join(root, "golf-race/2026/standings.json"), "utf8"));
     expect(persisted.teams).toHaveLength(6);
+  });
+
+  it("blocks non-admin league creation with 403 and rejects duplicate/cross-sport collisions with 409", async () => {
+    vi.stubEnv("K_SERVICE", ""); vi.stubEnv("SJ_HUB_GCS_BUCKET", "");
+    mocks.acl.mockResolvedValueOnce(Response.json({ error: "Admin role required" }, { status: 403 }));
+    const denied = await createLeague(request({
+      league_id: "golf-new", name: "Denied", season: 2026, format: "h2h", team_count: 6, bench: 2,
+      missed_cut: "off", draft_style: "snake", keepers: false, multipliers: { regular: 1, signature: 1.5, major: 2 },
+    }));
+    expect(denied.status).toBe(403);
+
+    const validBody = {
+      league_id: "golf-dup", name: "Dup Golf", season: 2026, format: "h2h", team_count: 6, bench: 2,
+      missed_cut: "off", draft_style: "snake", keepers: false, multipliers: { regular: 1, signature: 1.5, major: 2 },
+    };
+    const first = await createLeague(request(validBody));
+    expect(first.status).toBe(200);
+    const second = await createLeague(request({ ...validBody, name: "Overwrite Attempt" }));
+    expect(second.status).toBe(409);
+    expect(second.headers.get("cache-control")).toBe("no-store");
+
+    const collision = buildGolfSnapshot({
+      league_id: "football-main", name: "Shadow", season: 2026, format: "h2h", team_count: 6, bench: 2,
+      missed_cut: "off", draft_style: "snake", keepers: false, multipliers: { regular: 1, signature: 1.5, major: 2 },
+    });
+    await expect(writeGolfLeagueSnapshot(collision)).rejects.toBeInstanceOf(GolfLeagueExistsError);
+    const shadowed = await createLeague(request({ ...validBody, league_id: "football-main" }));
+    expect(shadowed.status).toBe(409);
   });
 });

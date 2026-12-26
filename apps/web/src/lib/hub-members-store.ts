@@ -33,7 +33,7 @@ export async function readHubMembers(): Promise<HubMembersFile> {
     const raw = await fs.readFile(filePath, "utf8");
     const parsed = JSON.parse(raw) as HubMembersFile;
     if (!parsed || !Array.isArray(parsed.members)) {
-      return emptyMembersFile();
+      throw new Error("hub_members.json has invalid schema");
     }
     return {
       schema_version: 1,

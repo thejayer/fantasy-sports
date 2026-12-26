@@ -127,12 +127,22 @@ export async function getLinksView(
   );
 }
 
-/** POST: check the pick against the hub, then have the casino store it. */
+/** POST: check the session and pick against the hub, then have the casino store it. */
 export async function claimTeam(
   deps: LinksDeps,
   body: unknown,
   now = Date.now(),
 ): Promise<Response> {
+  const member = await deps.getMember();
+  if (!member) {
+    return new Response("Sign in to Strictly Jayers to use the casino.", {
+      status: 401,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store",
+      },
+    });
+  }
   const b = rec(body);
   const leagueId = b && typeof b.league === "string" ? b.league : "";
   const teamId = b && typeof b.team === "string" ? b.team : "";

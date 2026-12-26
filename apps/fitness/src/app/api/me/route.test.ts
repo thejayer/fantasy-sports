@@ -104,4 +104,29 @@ describe("GET/PUT /api/me isolation", () => {
     expect(adaBody.document.slices.sessions).toEqual([{ id: "ada-only" }]);
     expect(JSON.stringify(adaBody)).not.toContain("bob-trying-ada");
   });
+
+  it("sets cache-control: no-store and rejects oversize PUT bodies with 413", async () => {
+    const { GET, PUT } = await import("./route");
+    actorMock.mockResolvedValue({
+      email: "ada@sj.com",
+      name: "Ada",
+      image: null,
+      source: "session",
+    });
+    const getRes = await GET();
+    expect(getRes.headers.get("cache-control")).toBe("no-store");
+
+    const bigRes = await PUT(
+      new Request("http://localhost/api/me", {
+        method: "PUT",
+        headers: {
+          "content-type": "application/json",
+          "content-length": String(6 * 1024 * 1024),
+        },
+        body: "{}",
+      }),
+    );
+    expect(bigRes.status).toBe(413);
+    expect(bigRes.headers.get("cache-control")).toBe("no-store");
+  });
 });

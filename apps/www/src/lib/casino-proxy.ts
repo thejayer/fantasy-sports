@@ -20,6 +20,7 @@ import { getCasinoIdToken } from "@/lib/casino-token";
 
 export const CASINO_BASE_PATH = "/casino";
 export const DEFAULT_TIMEOUT_MS = 30_000;
+export const CASINO_MAX_BODY_BYTES = 128 * 1024;
 
 /** Never forwarded upstream (identity, hop-by-hop, and framing headers). */
 const BLOCKED_REQUEST_HEADERS = new Set([
@@ -106,9 +107,6 @@ export function filterResponseHeaders(
     const value = upstream.get(name);
     if (value !== null) out.set(name, value);
   }
-  for (const cookie of upstream.getSetCookie()) {
-    out.append("set-cookie", cookie);
-  }
   const location = upstream.get("location");
   if (location !== null) {
     out.set("location", rewriteLocation(location, upstreamOrigin));
@@ -131,6 +129,8 @@ export type CasinoProxyDeps = {
   getToken?: (audience: string) => Promise<string | null>;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /** Maximum request body size forwarded upstream. Defaults to CASINO_MAX_BODY_BYTES. */
+  maxBodyBytes?: number;
   /**
    * Extra `x-sj-*` headers set by the portal's own server code (never taken
    * from the browser: every client `x-sj-*` header is stripped first). Used
@@ -146,12 +146,81 @@ function notFound(): Response {
   });
 }
 
+function payloadTooLarge(): Response {
+  return new Response("Payload Too Large", {
+    status: 413,
+    headers: {
+      "cache-control": "no-store",
+      "content-type": "text/plain; charset=utf-8",
+    },
+  });
+}
+
+async function readRequestBodyCapped(
+  request: Request,
+  maxBytes: number,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  const declared = request.headers.get("content-length");
+  if (declared !== null) {
+    const parsed = Number(declared);
+    if (Number.isFinite(parsed) && parsed > maxBytes) return null;
+  }
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
+}
+
 function upstreamUrl(base: string, request: Request): URL | null {
   const incoming = new URL(request.url);
+  if (
+    incoming.pathname !== CASINO_BASE_PATH &&
+    !incoming.pathname.startsWith(`${CASINO_BASE_PATH}/`)
+  ) {
+    return null;
+  }
   const rest = incoming.pathname.slice(CASINO_BASE_PATH.length);
-  const target = new URL(`${base}${CASINO_BASE_PATH}${rest}${incoming.search}`);
-  // Never let a crafted path leave the configured casino origin.
-  return target.origin === new URL(base).origin ? target : null;
+  const baseUrl = new URL(base);
+  const cleanBase = base.replace(/\/+$/, "");
+  const basePrefix = `${baseUrl.pathname.replace(/\/+$/, "")}${CASINO_BASE_PATH}`;
+  const target = new URL(`${cleanBase}${CASINO_BASE_PATH}${rest}${incoming.search}`);
+  // Never let a crafted path leave the configured casino origin or /casino prefix.
+  if (target.origin !== baseUrl.origin) return null;
+  if (
+    target.pathname !== basePrefix &&
+    !target.pathname.startsWith(`${basePrefix}/`)
+  ) {
+    return null;
+  }
+  try {
+    const decoded = decodeURIComponent(target.pathname);
+    if (decoded.split("/").includes("..")) return null;
+  } catch {
+    return null;
+  }
+  return target;
 }
 
 export async function proxyCasino(
@@ -167,6 +236,27 @@ export async function proxyCasino(
   const target = upstreamUrl(base, request);
   if (!target) return notFound();
 
+  const method = request.method.toUpperCase();
+  const hasBody = method !== "GET" && method !== "HEAD" && request.body !== null;
+  let body: Uint8Array<ArrayBuffer> | undefined;
+  if (hasBody) {
+    const maxBytes = deps.maxBodyBytes ?? CASINO_MAX_BODY_BYTES;
+    let capped: Uint8Array<ArrayBuffer> | null;
+    try {
+      capped = await readRequestBodyCapped(request, maxBytes);
+    } catch {
+      return new Response("Bad Request", {
+        status: 400,
+        headers: {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8",
+        },
+      });
+    }
+    if (capped === null) return payloadTooLarge();
+    body = capped;
+  }
+
   const headers = filterRequestHeaders(request.headers);
   const identity = casinoIdentityHeaders(member, deps.env ?? process.env);
   for (const [name, value] of Object.entries(identity)) headers.set(name, value);
@@ -179,18 +269,15 @@ export async function proxyCasino(
     if (token) headers.set("authorization", `Bearer ${token}`);
   }
 
-  const method = request.method.toUpperCase();
-  const hasBody = method !== "GET" && method !== "HEAD" && request.body !== null;
   const timeout = AbortSignal.timeout(deps.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-  const init: RequestInit & { duplex?: "half" } = {
+  const init: RequestInit = {
     method,
     headers,
     redirect: "manual",
     signal: AbortSignal.any([request.signal, timeout]),
   };
-  if (hasBody) {
-    init.body = request.body;
-    init.duplex = "half";
+  if (body !== undefined) {
+    init.body = body;
   }
 
   let upstream: Response;

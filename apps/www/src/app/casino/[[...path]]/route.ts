@@ -1,7 +1,10 @@
 import { auth } from "@/auth";
 import { emailOnAllowlist } from "@/lib/auth-gate";
+import { casinoUpstream } from "@/lib/casino";
 import type { CasinoMember } from "@/lib/casino-identity";
 import { proxyCasino } from "@/lib/casino-proxy";
+import { isSameOriginRequest } from "@/lib/signout-chain";
+import { getSiteConfig } from "@/lib/site";
 
 /**
  * /casino/** reverse proxy to the private sj-casino service. Replaces the
@@ -10,6 +13,11 @@ import { proxyCasino } from "@/lib/casino-proxy";
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const NO_STORE_TEXT = {
+  "cache-control": "no-store",
+  "content-type": "text/plain; charset=utf-8",
+} as const;
 
 /** Signed-in member from the Auth.js session, or null. */
 async function getMember(): Promise<CasinoMember | null> {
@@ -31,14 +39,24 @@ async function getMember(): Promise<CasinoMember | null> {
   };
 }
 
-function handle(request: Request): Promise<Response> {
+function handleRead(request: Request): Promise<Response> {
   return proxyCasino(request, { getMember });
 }
 
-export const GET = handle;
-export const HEAD = handle;
-export const POST = handle;
-export const PUT = handle;
-export const PATCH = handle;
-export const DELETE = handle;
-export const OPTIONS = handle;
+function handleMutation(request: Request): Promise<Response> | Response {
+  if (!casinoUpstream()) {
+    return new Response("Not Found", { status: 404, headers: NO_STORE_TEXT });
+  }
+  if (!isSameOriginRequest(request, getSiteConfig().siteUrl)) {
+    return new Response("Forbidden", { status: 403, headers: NO_STORE_TEXT });
+  }
+  return proxyCasino(request, { getMember });
+}
+
+export const GET = handleRead;
+export const HEAD = handleRead;
+export const POST = handleMutation;
+export const PUT = handleMutation;
+export const PATCH = handleMutation;
+export const DELETE = handleMutation;
+export const OPTIONS = handleMutation;

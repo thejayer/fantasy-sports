@@ -13,7 +13,10 @@ export const dynamic = "force-dynamic";
 export async function POST() {
   const actor = await getVibeActor();
   if (!actor) {
-    return NextResponse.json({ error: "sign in required" }, { status: 401 });
+    return NextResponse.json(
+      { error: "sign in required" },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
   }
   const token = generateIngestToken();
   const document = await mutateVibeDocument(actor, (doc) => ({

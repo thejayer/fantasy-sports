@@ -7,14 +7,18 @@ import {
   type CreateGolfLeagueInput,
   validateCreateGolfLeague,
 } from "@/lib/golf";
-import { writeGolfLeagueSnapshot } from "@/lib/golf-store";
-import { requireSession } from "@/lib/session";
+import { enforceAdmin } from "@/lib/franchise-acl";
+import {
+  GolfLeagueExistsError,
+  writeGolfLeagueSnapshot,
+} from "@/lib/golf-store";
 import { golfWritesEnabled, GOLF_WRITES_PAUSED } from "@/lib/golf-rollout-gate";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  await requireSession();
+  const denied = await enforceAdmin();
+  if (denied) return denied;
   if (!golfWritesEnabled()) return NextResponse.json({ error: GOLF_WRITES_PAUSED, code: "GOLF_WRITES_PAUSED" }, { status: 503 });
 
   let body: Partial<CreateGolfLeagueInput>;
@@ -55,7 +59,9 @@ export async function POST(request: Request) {
 
   try {
     const snapshot = buildGolfSnapshot(input);
-    const written = await writeGolfLeagueSnapshot(snapshot);
+    const written = await writeGolfLeagueSnapshot(snapshot, {
+      createOnly: true,
+    });
     revalidateTag(SJ_SNAPSHOTS_CACHE_TAG, "max");
     return NextResponse.json({
       ok: true,
@@ -64,6 +70,12 @@ export async function POST(request: Request) {
       path: written.path,
     });
   } catch (err) {
+    if (err instanceof GolfLeagueExistsError) {
+      return NextResponse.json(
+        { error: err.message },
+        { status: 409, headers: { "cache-control": "no-store" } },
+      );
+    }
     console.error("[sj-hub] golf create failed", err);
     return NextResponse.json(
       { error: "failed to write golf league snapshot" },

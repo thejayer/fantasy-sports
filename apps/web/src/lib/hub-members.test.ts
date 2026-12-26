@@ -66,6 +66,62 @@ describe("hub-members", () => {
     expect(canAccessAdmin("you@example.com", withAdmin)).toBe(true);
   });
 
+  it("fails closed on null file, restricts bootstrap to ADMIN_EMAILS or empty files, and protects the last admin", () => {
+    expect(
+      canAccessAdmin("you@example.com", null, {
+        envAllowlist: ["you@example.com"],
+        adminEmailsEnv: ["you@example.com"],
+      }),
+    ).toBe(false);
+
+    const empty = emptyMembersFile();
+    expect(
+      canAccessAdmin("member@example.com", empty, {
+        envAllowlist: ["member@example.com", "admin@example.com"],
+        adminEmailsEnv: ["admin@example.com"],
+      }),
+    ).toBe(false);
+    expect(
+      canAccessAdmin("admin@example.com", empty, {
+        envAllowlist: ["member@example.com"],
+        adminEmailsEnv: ["admin@example.com"],
+      }),
+    ).toBe(true);
+
+    const memberOnly = upsertMember(empty, {
+      email: "member@example.com",
+      role: "member",
+    });
+    expect(
+      canAccessAdmin("member@example.com", memberOnly, {
+        envAllowlist: ["member@example.com"],
+      }),
+    ).toBe(false);
+    // Removing a plain member when no admins exist must stay allowed.
+    expect(removeMember(memberOnly, "member@example.com").members).toHaveLength(0);
+
+    const oneAdmin = upsertMember(empty, {
+      email: "a1@example.com",
+      role: "admin",
+    });
+    expect(() =>
+      upsertMember(oneAdmin, { email: "a1@example.com", role: "member" }),
+    ).toThrow("cannot demote the last admin");
+    expect(() => removeMember(oneAdmin, "a1@example.com")).toThrow(
+      "cannot remove the last admin",
+    );
+
+    const twoAdmins = upsertMember(oneAdmin, {
+      email: "a2@example.com",
+      role: "admin",
+    });
+    expect(
+      upsertMember(twoAdmins, { email: "a1@example.com", role: "member" })
+        .members.find((m) => m.email === "a1@example.com")?.role,
+    ).toBe("member");
+    expect(removeMember(twoAdmins, "a1@example.com").members).toHaveLength(1);
+  });
+
   it("upserts, links one team per league, and removes", () => {
     let file = upsertMember(emptyMembersFile(), {
       email: "a@b.com",

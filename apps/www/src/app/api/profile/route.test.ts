@@ -224,7 +224,16 @@ describe("PATCH /api/profile", () => {
   it("preserves explicit local development bypass", async () => {
     file = emptyMembersFile();
     vi.stubEnv("AUTH_DEV_BYPASS", "1");
-    expect((await PATCH(request({ bio: "Local demo" }))).status).toBe(200);
+    const res = await PATCH(request({ bio: "Local demo" }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     expect(file.members[0]).toMatchObject({ email, bio: "Local demo" });
+  });
+
+  it("rejects oversize profile bodies with 413 no-store", async () => {
+    const res = await PATCH(request({ bio: "x".repeat(20 * 1024) }));
+    expect(res.status).toBe(413);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(writes).toBe(0);
   });
 });

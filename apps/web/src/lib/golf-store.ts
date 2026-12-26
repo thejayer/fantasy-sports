@@ -9,10 +9,17 @@ import { promises as fs } from "fs";
 import path from "path";
 
 import type { buildGolfSnapshot } from "@/lib/golf";
-import { hubDataRoot } from "@/lib/hub-paths";
+import { hubDataRoot, snapshotDataRoots } from "@/lib/hub-paths";
 import { mutateGolfDocument } from "@/lib/golf-document-store";
 import type { GolfLineupsFile } from "@/lib/golf-lineup";
 import { assertGolfWritesEnabled } from "@/lib/golf-rollout-gate";
+
+export class GolfLeagueExistsError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "GolfLeagueExistsError";
+  }
+}
 
 async function readIndex(
   root: string,
@@ -36,7 +43,7 @@ async function readIndex(
  */
 export async function writeGolfLeagueSnapshot(
   snapshot: ReturnType<typeof buildGolfSnapshot>,
-  options: { preserveLineups?: boolean } = {},
+  options: { preserveLineups?: boolean; createOnly?: boolean } = {},
 ): Promise<{ root: string; path: string }> {
   assertGolfWritesEnabled();
   const root = hubDataRoot();
@@ -45,6 +52,39 @@ export async function writeGolfLeagueSnapshot(
     snapshot.league_id,
     String(snapshot.season),
   );
+  // Refuse to shadow any existing non-golf league across configured roots.
+  const roots = [...new Set([root, ...snapshotDataRoots()])];
+  for (const candidateRoot of roots) {
+    const idx = await readIndex(candidateRoot);
+    if (
+      idx.leagues.some(
+        (row) =>
+          row.league_id === snapshot.league_id &&
+          String(row.sport ?? "") !== "golf",
+      )
+    ) {
+      throw new GolfLeagueExistsError(
+        `league "${snapshot.league_id}" already exists for another sport`,
+      );
+    }
+  }
+  if (options.createOnly) {
+    const hubIndex = await readIndex(root);
+    const inIndex = hubIndex.leagues.some(
+      (row) =>
+        row.league_id === snapshot.league_id &&
+        Number(row.season) === snapshot.season,
+    );
+    const onDisk = await fs
+      .access(path.join(seasonDir, "manifest.json"))
+      .then(() => true)
+      .catch(() => false);
+    if (inIndex || onDisk) {
+      throw new GolfLeagueExistsError(
+        `golf league "${snapshot.league_id}" (${snapshot.season}) already exists`,
+      );
+    }
+  }
   await fs.mkdir(seasonDir, { recursive: true });
 
   const standingsTeams = snapshot.teams.map((team) => ({

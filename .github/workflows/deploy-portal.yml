@@ -186,12 +186,14 @@ jobs:
             --project "$PROJECT_ID" --description "Strictly Jayers hub images"
 
       - name: Build and push image
+        env:
+          CASINO_URL: ${{ secrets.CASINO_URL }}
         run: |
           IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/sj/www:${{ github.sha }}"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
           docker build -f apps/www/Dockerfile \
-            --build-arg "CASINO_URL=${{ secrets.CASINO_URL }}" \
+            --build-arg "CASINO_URL=${CASINO_URL}" \
             -t "$IMAGE" .
           docker push "$IMAGE"
 

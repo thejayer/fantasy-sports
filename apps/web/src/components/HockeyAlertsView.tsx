@@ -53,10 +53,12 @@ export async function HockeyAlertsView({
   const members = await readHubMembers().catch(() => null);
   const isAdmin =
     devBypassEnabled() ||
-    canAccessAdmin(viewer.email, members, {
-      envAllowlist: parseAllowedEmailsEnv(process.env.ALLOWED_EMAILS),
-      adminEmailsEnv: parseAllowedEmailsEnv(process.env.ADMIN_EMAILS),
-    });
+    (members
+      ? canAccessAdmin(viewer.email, members, {
+          envAllowlist: parseAllowedEmailsEnv(process.env.ALLOWED_EMAILS),
+          adminEmailsEnv: parseAllowedEmailsEnv(process.env.ADMIN_EMAILS),
+        })
+      : false);
   const teamName = league.teams.find((t) => t.team_id === query.teamId)?.name ?? "this team";
 
   return (

@@ -12,6 +12,7 @@ import {
   assertCanFinalizeAuction,
   assertCanModerateFeed,
   assertCanPostToFeed,
+  canAccessAdmin,
   golfActingScope,
   parseAllowedEmailsEnv,
   type FranchiseAclContext,
@@ -94,6 +95,21 @@ export async function enforceFeedModerate(
   const ctx = await aclContext(leagueId, session);
   const result = assertCanModerateFeed(ctx);
   return result.ok ? null : deny(result.error);
+}
+
+/** null = allowed; otherwise a 403 JSON response (fails closed on read error). */
+export async function enforceAdmin(): Promise<NextResponse | null> {
+  if (devBypassEnabled()) return null;
+  const session = await requireSession();
+  const email = session?.user?.email;
+  const file = await readHubMembers().catch(() => null);
+  if (!file || !canAccessAdmin(email, file, envAclOpts())) {
+    return NextResponse.json(
+      { error: "Admin role required" },
+      { status: 403, headers: { "cache-control": "no-store" } },
+    );
+  }
+  return null;
 }
 
 /** Server components: acting-team UI for golf league pages. */
