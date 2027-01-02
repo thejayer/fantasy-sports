@@ -74,7 +74,13 @@ jobs:
           LOOKBACK="${LOOKBACK_IN}"
           SAMPLES="${SAMPLES_IN}"
           if [ -z "$SEASON" ]; then
-            SEASON="$(date -u +%Y)"
+            # NFL seasons are named for their fall start, not the calendar year.
+            # January games (and the unscheduled offseason) belong to the prior season.
+            IFS=- read -r YEAR MONTH <<< "$(date -u +%Y-%m)"
+            SEASON="$YEAR"
+            if [ "$((10#$MONTH))" -lt 9 ]; then
+              SEASON="$((YEAR - 1))"
+            fi
           fi
           if [ -z "$LOOKBACK" ]; then
             LOOKBACK="3"
